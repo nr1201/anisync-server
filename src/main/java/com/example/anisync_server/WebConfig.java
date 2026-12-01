@@ -10,14 +10,13 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // 將 /videos/** 網址映射到剛剛放影片的 videos/ 資料夾
+        // 同時支援本地資料夾與 Jar 內部靜態資源
         registry.addResourceHandler("/videos/**")
-                .addResourceLocations("file:videos/");
+                .addResourceLocations("file:videos/", "classpath:/static/videos/");
     }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        // 開放前端跨域存取切片
         registry.addMapping("/**")
                 .allowedOriginPatterns("*")
                 .allowedMethods("GET", "HEAD", "OPTIONS")
