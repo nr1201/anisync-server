@@ -12,16 +12,42 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RoomManager {
     // 房間連線管理：RoomId -> Set<WebSocketSession>
     private final Map<String, Set<WebSocketSession>> roomSessions = new ConcurrentHashMap<>();
-    
+
     // 使用者名稱對照：RoomId -> Map<SessionId, UserName>
     private final Map<String, Map<String, String>> roomUsers = new ConcurrentHashMap<>();
 
     // 加入房間
     public void registerUser(String roomId, String username, WebSocketSession session) {
-        // 保存 Session
-        roomSessions.computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet()).add(session);
-        // 保存 User
-        roomUsers.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>()).put(session.getId(), username);
+        Set<WebSocketSession> sessions = roomSessions.computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet());
+        Map<String, String> users = roomUsers.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
+
+        // 🔥 防幽靈機制：如果房間裡已經有同名使用者，強制踢除並關閉舊連線
+        List<String> oldSessionIds = new ArrayList<>();
+        for (Map.Entry<String, String> entry : users.entrySet()) {
+            if (entry.getValue().equals(username)) {
+                oldSessionIds.add(entry.getKey());
+            }
+        }
+
+        for (String oldId : oldSessionIds) {
+            users.remove(oldId);
+            for (WebSocketSession s : sessions) {
+                if (s.getId().equals(oldId)) {
+                    sessions.remove(s);
+                    try {
+                        if (s.isOpen()) {
+                            s.close();
+                        }
+                    } catch (IOException ignored) {}
+                    System.out.printf("[Java Concurrency] 自動踢除重複幽靈連線: [%s] (舊Session: %s)%n", username, oldId);
+                    break;
+                }
+            }
+        }
+
+        // 保存新 Session 與 User
+        sessions.add(session);
+        users.put(session.getId(), username);
 
         // 綁定屬性到 Session，斷線時好查詢
         session.getAttributes().put("roomId", roomId);

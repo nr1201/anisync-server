@@ -282,7 +282,15 @@
             .chat-card { min-width: 0; max-height: 460px; }
         }
     </style>
+
+<style>
+.btn-leave {
+}
+.btn-leave:hover {
+}
+</style>
 </head>
+
 <body>
 
     <!-- 畫面 1：進入房間大廳 -->
@@ -310,7 +318,7 @@
             <h1>🎬 《復仇者聯盟4：終局之戰 加碼重映》</h1>
             <div class="room-actions">
                 <span class="room-tag" id="currentRoomTag">放映室 1101</span>
-                <button class="btn-leave" onclick="leaveRoom()">離開房間</button>
+                <button class="btn-leave" onclick="leaveRoom()">🚪 離開放映室</button>
             </div>
         </div>
 
@@ -511,5 +519,14 @@
             box.scrollTop = box.scrollHeight;
         }
     </script>
+
+<script>
+window.addEventListener('beforeunload', function() {
+    if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
+        ws.close();
+    }
+});
+</script>
 </body>
+
 </html>
