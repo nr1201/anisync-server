@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniSync 聊天互動視窗</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 480px;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin: 0 0 12px 0;
+            color: #1f1f1f;
+            font-size: 22px;
+        }
+
+        .status-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .online-badge {
+            display: inline-flex;
+            align-items: center;
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            color: #52c41a;
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            background: #52c41a;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .user-select {
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid #d9d9d9;
+            background: #ffffff;
+            color: #333;
+            font-size: 13px;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .input-group {
+            margin-bottom: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+
+        /* 房號下拉選單與暱稱輸入框 */
+        .room-dropdown, input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 14px;
+            background-color: white;
+            outline: none;
+        }
+
+        .room-dropdown:focus, input[type="text"]:focus {
+            border-color: #1890ff;
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 10px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        button.btn-primary:hover { background: #40a9ff; }
+        button.btn-primary:disabled { background: #bfbfbf; cursor: not-allowed; }
+
+        hr {
+            border: none;
+            border-top: 1px solid #f0f0f0;
+            margin: 20px 0;
+        }
+
+        #chatBox {
+            height: 260px;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 12px;
+            overflow-y: auto;
+            background: #fafafa;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+
+        .msg {
+            margin-bottom: 10px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: break-all;
+        }
+
+        .msg-system {
+            color: #8c8c8c;
+            font-size: 12px;
+            text-align: center;
+            background: #f0f0f0;
+            padding: 4px 8px;
+            border-radius: 4px;
+            margin: 6px auto;
+            width: fit-content;
+        }
+
+        .msg-user { font-weight: 600; color: #1890ff; }
+        .msg-content { color: #262626; }
+
+        .send-bar { display: flex; gap: 8px; }
+        .send-bar input { flex: 1; }
+        .send-bar button {
+            width: 80px;
+            padding: 10px;
+            background: #52c41a;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="header">
+            <h2>💬 聊天互動視窗</h2>
+            <div class="status-container">
+                <div class="online-badge">
+                    <span class="dot"></span>
+                    <span id="statusText">在線: 0 人</span>
+                </div>
+                <select id="userDropdown" class="user-select">
+                    <option value="">在線同好名單 (0)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 房號下拉式選單 (1101 ~ 1199) -->
+        <div class="input-group">
+            <label>選擇放映室 (房號)：</label>
+            <select id="roomId" class="room-dropdown">
+                <!-- 由 JavaScript 自動填充 1101 至 1199 -->
+            </select>
+        </div>
+
+        <!-- 暱稱預設為空 -->
+        <div class="input-group">
+            <label>使用者暱稱：</label>
+            <input type="text" id="userName" value="" placeholder="請輸入使用者暱稱...">
+        </div>
+        <button class="btn-primary" id="joinBtn" onclick="joinRoom()">進入房間</button>
+
+        <hr>
+
+        <div id="chatBox"></div>
+
+        <div class="send-bar">
+            <input type="text" id="msgInput" placeholder="輸入訊息..." onkeydown="if(event.keyCode==13) sendMsg()">
+            <button onclick="sendMsg()">發送</button>
+        </div>
+    </div>
+
+    <script>
+        // 頁面載入時，自動生成 1101 到 1199 共 99 間房間
+        window.onload = function() {
+            const roomSelect = document.getElementById('roomId');
+            for (let i = 1101; i <= 1199; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.innerText = `放映室 ${i}`;
+                roomSelect.appendChild(opt);
+            }
+        };
+
+        let ws;
+
+        function joinRoom() {
+            const roomId = document.getElementById('roomId').value;
+            const user = document.getElementById('userName').value.trim();
+
+            // 防呆機制：暱稱為空時阻擋
+            if (!user) {
+                alert("請填寫您的使用者暱稱！");
+                document.getElementById('userName').focus();
+                return;
+            }
+
+            const host = window.location.host;
+            ws = new WebSocket(`ws://${host}/ws/room`);
+
+            ws.onopen = function() {
+                const payload = { action: "JOIN", roomId: roomId, user: user };
+                ws.send(JSON.stringify(payload));
+
+                // 進入房間後鎖定控制項
+                document.getElementById('roomId').disabled = true;
+                document.getElementById('userName').disabled = true;
+                document.getElementById('joinBtn').disabled = true;
+                document.getElementById('joinBtn').innerText = `已在 ${roomId} 號房`;
+            };
+
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+
+                if (data.type === 'PRESENCE') {
+                    document.getElementById('statusText').innerText = `在線: ${data.onlineCount} 人`;
+                    updateUserDropdown(data.users);
+                } else if (data.type === 'SYSTEM') {
+                    appendLog(data.sender, data.content, 'SYSTEM');
+                } else if (data.type === 'CHAT') {
+                    appendLog(data.sender, data.content, 'CHAT');
+                }
+            };
+
+            ws.onclose = function() {
+                document.getElementById('statusText').innerText = "連線已中斷 (0 人)";
+                document.getElementById('roomId').disabled = false;
+                document.getElementById('userName').disabled = false;
+                document.getElementById('joinBtn').disabled = false;
+                document.getElementById('joinBtn').innerText = "重新進入房間";
+                updateUserDropdown([]);
+                appendLog("系統", "連線已中斷", "SYSTEM");
+            };
+        }
+
+        function updateUserDropdown(users) {
+            const select = document.getElementById('userDropdown');
+            select.innerHTML = `<option value="">在線同好名單 (${users.length})</option>`;
+            users.forEach(name => {
+                const opt = document.createElement('option');
+                opt.value = name;
+                opt.innerText = `👤 ${name}`;
+                select.appendChild(opt);
+            });
+        }
+
+        function sendMsg() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert("尚未加入房間！");
+                return;
+            }
+            const roomId = document.getElementById('roomId').value;
+            const user = document.getElementById('userName').value.trim();
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            const payload = {
+                action: "CHAT",
+                roomId: roomId,
+                user: user,
+                content: text
+            };
+            ws.send(JSON.stringify(payload));
+            input.value = "";
+        }
+
+        function appendLog(sender, text, type) {
+            const box = document.getElementById('chatBox');
+            const div = document.createElement('div');
+
+            if (type === 'SYSTEM') {
+                div.className = 'msg msg-system';
+                div.innerText = `${text}`;
+            } else {
+                div.className = 'msg';
+                div.innerHTML = `<span class="msg-user">${sender}:</span> <span class="msg-content">${text}</span>`;
+            }
+
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+    </script>
+</body>
+</html>

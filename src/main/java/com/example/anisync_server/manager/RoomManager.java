@@ -1,0 +1,90 @@
+package com.example.anisync_server.manager;
+
+import org.springframework.stereotype.Component;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+
+import java.io.IOException;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+@Component
+public class RoomManager {
+    // 房間連線管理：RoomId -> Set<WebSocketSession>
+    private final Map<String, Set<WebSocketSession>> roomSessions = new ConcurrentHashMap<>();
+    
+    // 使用者名稱對照：RoomId -> Map<SessionId, UserName>
+    private final Map<String, Map<String, String>> roomUsers = new ConcurrentHashMap<>();
+
+    // 加入房間
+    public void registerUser(String roomId, String username, WebSocketSession session) {
+        // 保存 Session
+        roomSessions.computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet()).add(session);
+        // 保存 User
+        roomUsers.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>()).put(session.getId(), username);
+
+        // 綁定屬性到 Session，斷線時好查詢
+        session.getAttributes().put("roomId", roomId);
+        session.getAttributes().put("userName", username);
+
+        System.out.printf("[Java Concurrency] 使用者 [%s] 加入房間 [%s]%n", username, roomId);
+    }
+
+    // 取得指定房間在線人數
+    public int getOnlineCount(String roomId) {
+        Map<String, String> users = roomUsers.get(roomId);
+        return (users != null) ? users.size() : 0;
+    }
+
+    // 取得指定房間所有在線使用者名單 (List)
+    public List<String> getUserList(String roomId) {
+        Map<String, String> users = roomUsers.get(roomId);
+        if (users != null) {
+            return new ArrayList<>(users.values());
+        }
+        return Collections.emptyList();
+    }
+
+    // 使用者退出
+    public String unregisterSession(WebSocketSession session) {
+        String roomId = (String) session.getAttributes().get("roomId");
+        String username = (String) session.getAttributes().get("userName");
+
+        if (roomId != null) {
+            Set<WebSocketSession> sessions = roomSessions.get(roomId);
+            if (sessions != null) {
+                sessions.remove(session);
+                if (sessions.isEmpty()) {
+                    roomSessions.remove(roomId);
+                }
+            }
+
+            Map<String, String> users = roomUsers.get(roomId);
+            if (users != null) {
+                users.remove(session.getId());
+                if (users.isEmpty()) {
+                    roomUsers.remove(roomId);
+                }
+            }
+            System.out.printf("[Java Concurrency] 使用者 [%s] 離開房間 [%s]%n", username, roomId);
+        }
+        return roomId;
+    }
+
+    // 廣播給房間所有人
+    public void broadcastToRoom(String roomId, String payload) {
+        Set<WebSocketSession> sessions = roomSessions.get(roomId);
+        if (sessions != null) {
+            TextMessage msg = new TextMessage(payload);
+            for (WebSocketSession s : sessions) {
+                if (s.isOpen()) {
+                    try {
+                        s.sendMessage(msg);
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+        }
+    }
+}
