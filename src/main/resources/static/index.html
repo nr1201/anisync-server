@@ -389,6 +389,14 @@
         }
 
         function joinRoom() {
+            if (typeof ws !== 'undefined' && ws) {
+                ws.onopen = null;
+                ws.onmessage = null;
+                ws.onerror = null;
+                ws.onclose = null;
+                try { ws.close(); } catch(e){}
+                ws = null;
+            }
             const roomId = document.getElementById('roomId').value;
             const user = document.getElementById('userName').value.trim();
 
@@ -456,6 +464,15 @@
         }
 
         function leaveRoom() {
+            manualLeave = true;
+            if (typeof ws !== 'undefined' && ws) {
+                ws.onopen = null;
+                ws.onmessage = null;
+                ws.onerror = null;
+                ws.onclose = null;
+                try { ws.close(); } catch(e){}
+                ws = null;
+            }
             manualLeave = true;
             if (ws && ws.readyState === WebSocket.OPEN) {
                 ws.close();
