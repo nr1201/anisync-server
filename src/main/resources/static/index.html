@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>電影共賞放映室</title>
+    <title>電影共賞放映室 - 3D 虛擬劇院</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <style>
         * { box-sizing: border-box; }
         body {
-            background-color: #0f0f12;
+            background-color: #09090d;
             color: #f0f0f0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
             margin: 0;
-            padding: 20px;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
@@ -20,20 +21,88 @@
             justify-content: center;
         }
 
-        /* ===== 階段一：進入房間大廳 ===== */
+        /* ===== 階段一：電影院舞台大廳 ===== */
         #lobbyView {
+            position: relative;
             width: 100%;
-            max-width: 440px;
-            background: #1a1b20;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 14px;
-            padding: 32px 28px;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+            min-height: 100vh;
+            padding: 28px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            /* 聚光燈 + 深邃劇院背景 */
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(250, 204, 21, 0.22) 0%, rgba(24, 24, 34, 0) 58%),
+                radial-gradient(circle at 50% 85%, rgba(153, 27, 27, 0.25) 0%, #09090d 70%);
+        }
+
+        /* 左右紅絨布戲院布幕 */
+        .stage-curtain {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            width: 15vw;
+            min-width: 55px;
+            max-width: 220px;
+            pointer-events: none;
+            z-index: 1;
+            background: repeating-linear-gradient(
+                90deg,
+                #5c0a0a 0px,
+                #8b1111 18px,
+                #450707 34px
+            );
+            box-shadow: inset -15px 0 35px rgba(0,0,0,0.75);
+        }
+        .curtain-left { left: 0; border-right: 3px solid rgba(250, 204, 21, 0.25); }
+        .curtain-right {
+            right: 0;
+            border-left: 3px solid rgba(250, 204, 21, 0.25);
+            box-shadow: inset 15px 0 35px rgba(0,0,0,0.75);
+        }
+
+        /* 頂部舞台布簾橫幅 */
+        .stage-valance {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 26px;
+            z-index: 2;
+            pointer-events: none;
+            background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+            border-bottom: 2px solid rgba(250, 204, 21, 0.45);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.85);
+        }
+
+        /* 舞台地板 */
+        .stage-floor {
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            height: 90px;
+            z-index: 0;
+            pointer-events: none;
+            background: linear-gradient(180deg, rgba(15,15,20,0) 0%, #1c1014 45%, #2a1215 100%);
+            border-top: 1px solid rgba(250, 204, 21, 0.12);
+        }
+
+        .lobby-card {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            max-width: 450px;
+            background: rgba(24, 26, 34, 0.92);
+            border: 1px solid rgba(250, 204, 21, 0.28);
+            border-radius: 16px;
+            padding: 26px 28px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 40px rgba(250, 204, 21, 0.08);
+            backdrop-filter: blur(8px);
         }
 
         .lobby-title {
             text-align: center;
-            margin: 0 0 8px 0;
+            margin: 0 0 6px 0;
             font-size: 24px;
             font-weight: 700;
             color: #ffffff;
@@ -41,15 +110,66 @@
 
         .lobby-subtitle {
             text-align: center;
-            margin: 0 0 24px 0;
-            font-size: 14px;
-            color: #9aa0a6;
+            margin: 0 0 16px 0;
+            font-size: 13px;
+            color: #cbd5e1;
         }
 
-        .input-group {
+        /* 大廳 3D 人物預覽框 */
+        .avatar-preview-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             margin-bottom: 16px;
+            padding: 12px;
+            background: rgba(11, 13, 20, 0.85);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
+        #lobbyAvatarCanvas {
+            width: 130px;
+            height: 130px;
+            display: block;
+        }
+
+        .color-picker-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin: 6px 0 8px 0;
+        }
+
+        .color-swatches {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .swatch-btn {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.25);
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+            padding: 0;
+        }
+        .swatch-btn:hover { transform: scale(1.15); }
+        .swatch-btn.active { border-color: #ffffff; transform: scale(1.15); box-shadow: 0 0 8px rgba(255,255,255,0.6); }
+
+        #avatarColor {
+            width: 30px;
+            height: 26px;
+            padding: 0;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .input-group { margin-bottom: 14px; }
         .input-group label {
             display: block;
             margin-bottom: 6px;
@@ -68,31 +188,29 @@
             color: #ffffff;
             outline: none;
         }
-
-        .room-dropdown:focus, input[type="text"]:focus {
-            border-color: #1890ff;
-        }
+        .room-dropdown:focus, input[type="text"]:focus { border-color: #1890ff; }
 
         button.btn-primary {
             width: 100%;
             padding: 12px;
-            background: #1890ff;
+            background: linear-gradient(135deg, #1890ff 0%, #4f46e5 100%);
             color: white;
             border: none;
             border-radius: 8px;
             font-size: 15px;
             font-weight: 600;
             cursor: pointer;
-            margin-top: 6px;
+            margin-top: 4px;
         }
-        button.btn-primary:hover { background: #40a9ff; }
+        button.btn-primary:hover { filter: brightness(1.1); }
         button.btn-primary:disabled { background: #43464f; color: #999; cursor: not-allowed; }
 
-        /* ===== 階段二：放映室主畫面（預設隱藏） ===== */
+        /* ===== 階段二：放映室主畫面 ===== */
         #theaterView {
             display: none;
             width: 100%;
-            max-width: 1280px;
+            max-width: 1320px;
+            padding: 20px;
             flex-direction: column;
         }
 
@@ -102,21 +220,11 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 12px;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
 
-        .top-bar h1 {
-            font-size: 22px;
-            font-weight: 700;
-            margin: 0;
-            letter-spacing: 0.5px;
-        }
-
-        .room-actions {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+        .top-bar h1 { font-size: 21px; font-weight: 700; margin: 0; letter-spacing: 0.5px; }
+        .room-actions { display: flex; align-items: center; gap: 10px; }
 
         .room-tag {
             background: rgba(24, 144, 255, 0.18);
@@ -147,35 +255,126 @@
         }
 
         .video-section {
-            flex: 1 1 65%;
+            flex: 1 1 68%;
             min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
         }
 
-        .player-wrapper {
-            width: 100%;
-            background: #000000;
+        /* 隱藏原始 video 但保持最小可見像素，確保 VideoTexture 順暢更新 */
+        #videoPlayer {
+            position: fixed;
+            bottom: 0;
+            right: 0;
+            width: 2px;
+            height: 2px;
+            opacity: 0.01;
+            pointer-events: none;
+        }
+
+        /* 上方純時間軸控制列 */
+        .timeline-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #181a24;
+            border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            padding: 10px 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
         }
 
-        video {
+        .btn-ctrl {
+            background: #2b3042;
+            color: #ffffff;
+            border: 1px solid #3f465e;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-ctrl:hover { background: #4f46e5; border-color: #6366f1; }
+
+        #seekBar {
+            flex: 1;
+            accent-color: #6366f1;
+            cursor: pointer;
+            height: 6px;
+        }
+
+        .time-display {
+            font-size: 13px;
+            color: #cbd5e1;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 3D 虛擬放映廳主視覺區 */
+        .cinema-3d-wrapper {
             width: 100%;
-            height: auto;
-            display: block;
-            outline: none;
+            background: #12141c;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.75);
+        }
+
+        .cinema-3d-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: #1a1d28;
+            border-bottom: 1px solid #2c2e36;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .cinema-3d-title { font-size: 14px; font-weight: 600; color: #a5b4fc; }
+        .cinema-3d-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn-3d {
+            background: #2d3245;
+            color: #f8fafc;
+            border: 1px solid #3f465e;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-3d:hover { background: #4f46e5; border-color: #6366f1; }
+
+        #cinema3dCanvasBox {
+            width: 100%;
+            height: 490px;
+            position: relative;
+            background: #090b12;
+        }
+
+        .cinema-tip {
+            position: absolute;
+            bottom: 10px;
+            left: 14px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.55);
+            pointer-events: none;
         }
 
         .chat-card {
-            flex: 1 1 35%;
-            min-width: 320px;
+            flex: 1 1 32%;
+            min-width: 310px;
             background: #1a1b20;
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 12px;
             padding: 18px;
             display: flex;
             flex-direction: column;
-            max-height: 580px;
+            max-height: 615px;
         }
 
         .chat-header {
@@ -185,11 +384,7 @@
             border-bottom: 1px solid #2c2e36;
         }
 
-        .chat-header h2 {
-            margin: 0 0 10px 0;
-            font-size: 18px;
-            color: #ffffff;
-        }
+        .chat-header h2 { margin: 0 0 10px 0; font-size: 18px; color: #ffffff; }
 
         .status-container {
             display: flex;
@@ -212,8 +407,7 @@
         }
 
         .dot {
-            width: 7px;
-            height: 7px;
+            width: 7px; height: 7px;
             background: #73d13d;
             border-radius: 50%;
             margin-right: 6px;
@@ -241,78 +435,77 @@
             margin-bottom: 12px;
         }
 
-        .msg {
-            margin-bottom: 8px;
-            font-size: 14px;
-            line-height: 1.5;
-            word-break: break-word;
-        }
-
+        .msg { margin-bottom: 8px; font-size: 14px; line-height: 1.5; word-break: break-word; }
         .msg-system {
-            color: #9aa0a6;
-            font-size: 12px;
-            text-align: center;
-            background: #23252c;
-            padding: 4px 10px;
-            border-radius: 4px;
-            margin: 6px auto;
-            width: fit-content;
+            color: #9aa0a6; font-size: 12px; text-align: center;
+            background: #23252c; padding: 4px 10px; border-radius: 4px;
+            margin: 6px auto; width: fit-content;
         }
-
         .msg-user { font-weight: 600; color: #40a9ff; }
         .msg-content { color: #e8eaed; }
 
         .send-bar { display: flex; gap: 8px; }
         .send-bar input { flex: 1; }
         .send-bar button {
-            width: 74px;
-            padding: 10px;
-            background: #52c41a;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 500;
+            width: 74px; padding: 10px; background: #52c41a; color: white;
+            border: none; border-radius: 8px; cursor: pointer; font-weight: 500;
         }
         .send-bar button:hover { background: #73d13d; }
 
         @media (max-width: 900px) {
             body { justify-content: flex-start; }
             .main-layout { flex-direction: column; }
-            .chat-card { min-width: 0; max-height: 460px; }
+            #cinema3dCanvasBox { height: 340px; }
+            .chat-card { min-width: 0; max-height: 440px; }
+            .stage-curtain { width: 10vw; min-width: 24px; }
         }
     </style>
-
-<style>
-.btn-leave {
-}
-.btn-leave:hover {
-}
-</style>
 </head>
 
 <body>
 
-    <!-- 畫面 1：進入房間大廳 -->
+    <!-- 畫面 1：電影院舞台大廳 -->
     <div id="lobbyView">
-        <h2 class="lobby-title">🎬 電影共賞放映室</h2>
-        <p class="lobby-subtitle">《復仇者聯盟4：終局之戰 加碼重映》</p>
+        <div class="stage-valance"></div>
+        <div class="stage-curtain curtain-left"></div>
+        <div class="stage-curtain curtain-right"></div>
+        <div class="stage-floor"></div>
 
-        <div class="input-group">
-            <label for="roomId">選擇放映室 (房號)：</label>
-            <select id="roomId" class="room-dropdown"></select>
+        <div class="lobby-card">
+            <h2 class="lobby-title">🎬 電影共賞放映室</h2>
+            <p class="lobby-subtitle">《復仇者聯盟4：終局之戰 加碼重映》</p>
+
+            <!-- 3D 人物預覽與選色 -->
+            <div class="avatar-preview-section">
+                <canvas id="lobbyAvatarCanvas" width="130" height="130"></canvas>
+                <div class="color-picker-label">選擇你的 3D 人物服裝顏色：</div>
+                <div class="color-swatches">
+                    <button type="button" class="swatch-btn active" style="background:#4ecdc4;" onclick="selectPresetColor('#4ecdc4', this)"></button>
+                    <button type="button" class="swatch-btn" style="background:#ff6b6b;" onclick="selectPresetColor('#ff6b6b', this)"></button>
+                    <button type="button" class="swatch-btn" style="background:#facc15;" onclick="selectPresetColor('#facc15', this)"></button>
+                    <button type="button" class="swatch-btn" style="background:#a78bfa;" onclick="selectPresetColor('#a78bfa', this)"></button>
+                    <button type="button" class="swatch-btn" style="background:#38bdf8;" onclick="selectPresetColor('#38bdf8', this)"></button>
+                    <button type="button" class="swatch-btn" style="background:#f472b6;" onclick="selectPresetColor('#f472b6', this)"></button>
+                    <input type="color" id="avatarColor" value="#4ecdc4" title="自訂顏色" oninput="onCustomColorInput(this.value)">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label for="roomId">選擇放映室 (房號)：</label>
+                <select id="roomId" class="room-dropdown"></select>
+            </div>
+
+            <div class="input-group">
+                <label for="userName">使用者暱稱：</label>
+                <input type="text" id="userName" value="" placeholder="請輸入您的暱稱..."
+                       onkeydown="if(event.key === 'Enter' && !event.isComposing) joinRoom()">
+            </div>
+
+            <button class="btn-primary" id="joinBtn" onclick="joinRoom()">進入房間</button>
         </div>
-
-        <div class="input-group">
-            <label for="userName">使用者暱稱：</label>
-            <input type="text" id="userName" value="" placeholder="請輸入您的暱稱..."
-                   onkeydown="if(event.key === 'Enter' && !event.isComposing) joinRoom()">
-        </div>
-
-        <button class="btn-primary" id="joinBtn" onclick="joinRoom()">進入房間</button>
     </div>
 
-    <!-- 畫面 2：放映室主畫面（點擊進入房間後才顯示） -->
+    <!-- 畫面 2：放映室主畫面 -->
     <div id="theaterView">
         <div class="top-bar">
             <h1>🎬 《復仇者聯盟4：終局之戰 加碼重映》</h1>
@@ -324,8 +517,30 @@
 
         <div class="main-layout">
             <div class="video-section">
-                <div class="player-wrapper">
-                    <video id="videoPlayer" controls playsinline></video>
+                <!-- 隱藏在背景的 HLS video（驅動 3D 大銀幕畫面） -->
+                <video id="videoPlayer" playsinline></video>
+
+                <!-- 上方只保留時間軸與播放控制列 -->
+                <div class="timeline-bar">
+                    <button class="btn-ctrl" id="playPauseBtn" onclick="togglePlayPause()">▶ 播放</button>
+                    <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0">
+                    <span class="time-display" id="timeDisplay">00:00 / 00:00</span>
+                    <button class="btn-ctrl" id="muteBtn" onclick="toggleMute()">🔊</button>
+                </div>
+
+                <!-- 3D 虛擬放映廳（影片直接在大銀幕播放） -->
+                <div class="cinema-3d-wrapper">
+                    <div class="cinema-3d-header">
+                        <span class="cinema-3d-title">🪑 3D 虛擬放映廳（影片於大銀幕同步放映）</span>
+                        <div class="cinema-3d-actions">
+                            <button class="btn-3d" onclick="sendAvatarAction('WAVE')">👋 揮手</button>
+                            <button class="btn-3d" onclick="sendAvatarAction('JUMP')">🎉 跳躍歡呼</button>
+                            <button class="btn-3d" onclick="reset3DCamera()">🎥 重設視角</button>
+                        </div>
+                    </div>
+                    <div id="cinema3dCanvasBox">
+                        <div class="cinema-tip">滑鼠左鍵拖曳可旋轉 3D 視角・滾輪可縮放</div>
+                    </div>
                 </div>
             </div>
 
@@ -358,10 +573,21 @@
         let ws = null;
         let currentRoomId = "";
         let currentUser = "";
+        let mySessionId = null;
         let playerInitialized = false;
         let manualLeave = false;
+        let isRemoteSync = false;
+        let isDraggingSeek = false;
 
-        // 初始化 1101 ~ 1199 房號選單
+        // 大廳 3D 人物預覽相關
+        let previewScene, previewCamera, previewRenderer, previewAvatarGroup, previewBodyMat;
+        let lobbyPreviewActive = true;
+
+        // 主放映廳 Three.js 相關變數
+        let threeInitialized = false;
+        let scene, camera, renderer, controls, clock;
+        const avatarMap = new Map();
+
         window.addEventListener('DOMContentLoaded', function() {
             const roomSelect = document.getElementById('roomId');
             for (let i = 1101; i <= 1199; i++) {
@@ -370,12 +596,88 @@
                 opt.innerText = `放映室 ${i}`;
                 roomSelect.appendChild(opt);
             }
+            initLobbyAvatarPreview();
         });
 
-        // 進房後才初始化 HLS 播放器
+        // ====== 大廳 3D 人物預覽 ======
+        function initLobbyAvatarPreview() {
+            const canvas = document.getElementById('lobbyAvatarCanvas');
+            previewScene = new THREE.Scene();
+            previewCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 20);
+            previewCamera.position.set(0, 1.35, 3.3);
+            previewCamera.lookAt(0, 1.0, 0);
+
+            previewRenderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+            previewRenderer.setSize(130, 130);
+            previewRenderer.setPixelRatio(window.devicePixelRatio);
+
+            previewScene.add(new THREE.AmbientLight(0xffffff, 0.85));
+            const dirLight = new THREE.DirectionalLight(0xfef08a, 0.8);
+            dirLight.position.set(2, 4, 3);
+            previewScene.add(dirLight);
+
+            previewBodyMat = new THREE.MeshStandardMaterial({ color: '#4ecdc4' });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+
+            previewAvatarGroup = new THREE.Group();
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.65, 0.34), previewBodyMat);
+            torso.position.y = 0.95;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), skinMat);
+            head.position.y = 1.55;
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+            eyeL.position.set(-0.11, 1.58, 0.24);
+            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+            eyeR.position.set(0.11, 1.58, 0.24);
+            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), previewBodyMat);
+            armL.position.set(-0.37, 0.98, 0);
+            const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), previewBodyMat);
+            armR.position.set(0.37, 0.98, 0);
+            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
+            legL.position.set(-0.15, 0.35, 0);
+            const legR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
+            legR.position.set(0.15, 0.35, 0);
+
+            previewAvatarGroup.add(torso, head, eyeL, eyeR, armL, armR, legL, legR);
+            previewScene.add(previewAvatarGroup);
+
+            animateLobbyPreview();
+        }
+
+        function animateLobbyPreview() {
+            requestAnimationFrame(animateLobbyPreview);
+            if (!lobbyPreviewActive || !previewRenderer) return;
+            previewAvatarGroup.rotation.y += 0.018;
+            previewRenderer.render(previewScene, previewCamera);
+        }
+
+        function selectPresetColor(hex, btnEl) {
+            document.getElementById('avatarColor').value = hex;
+            document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            if (previewBodyMat) previewBodyMat.color.set(hex);
+        }
+
+        function onCustomColorInput(hex) {
+            document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+            if (previewBodyMat) previewBodyMat.color.set(hex);
+        }
+
+        // ====== HLS 播放器與上方時間軸同步 ======
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return "00:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
         function initPlayer() {
             if (playerInitialized) return;
             const video = document.getElementById('videoPlayer');
+            const seekBar = document.getElementById('seekBar');
+            const timeDisplay = document.getElementById('timeDisplay');
+            const playPauseBtn = document.getElementById('playPauseBtn');
             const videoSrc = '/videos/playlist.m3u8';
 
             if (Hls.isSupported()) {
@@ -385,20 +687,334 @@
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = videoSrc;
             }
+
+            const updateDuration = () => {
+                if (video.duration && !isNaN(video.duration)) {
+                    seekBar.max = video.duration;
+                    timeDisplay.innerText = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+                }
+            };
+            video.addEventListener('loadedmetadata', updateDuration);
+            video.addEventListener('durationchange', updateDuration);
+
+            video.addEventListener('timeupdate', () => {
+                if (!isDraggingSeek && video.duration) {
+                    seekBar.value = video.currentTime;
+                    timeDisplay.innerText = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+                }
+            });
+
+            seekBar.addEventListener('input', () => {
+                isDraggingSeek = true;
+                timeDisplay.innerText = `${formatTime(parseFloat(seekBar.value))} / ${formatTime(video.duration)}`;
+            });
+
+            seekBar.addEventListener('change', () => {
+                video.currentTime = parseFloat(seekBar.value);
+                isDraggingSeek = false;
+            });
+
+            video.addEventListener('play', () => {
+                playPauseBtn.innerText = '⏸ 暫停';
+                sendVideoSync('PLAY', video.currentTime);
+            });
+            video.addEventListener('pause', () => {
+                playPauseBtn.innerText = '▶ 播放';
+                sendVideoSync('PAUSE', video.currentTime);
+            });
+            video.addEventListener('seeked', () => sendVideoSync('SEEK', video.currentTime));
+
             playerInitialized = true;
         }
 
+        function togglePlayPause() {
+            const video = document.getElementById('videoPlayer');
+            if (video.paused) video.play().catch(() => {});
+            else video.pause();
+        }
+
+        function toggleMute() {
+            const video = document.getElementById('videoPlayer');
+            video.muted = !video.muted;
+            document.getElementById('muteBtn').innerText = video.muted ? '🔇' : '🔊';
+        }
+
+        function sendVideoSync(syncAction, time) {
+            if (isRemoteSync || !ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({
+                action: "VIDEO_SYNC",
+                roomId: currentRoomId,
+                syncAction: syncAction,
+                time: time
+            }));
+        }
+
+        // ====== Three.js 3D 電影院場景 ======
+        function init3DCinema() {
+            const box = document.getElementById('cinema3dCanvasBox');
+            if (threeInitialized) {
+                resize3DCinema();
+                return;
+            }
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090b12);
+            scene.fog = new THREE.Fog(0x090b12, 16, 38);
+
+            camera = new THREE.PerspectiveCamera(50, box.clientWidth / box.clientHeight, 0.1, 100);
+            camera.position.set(0, 4.8, 9.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(box.clientWidth, box.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            box.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.target.set(0, 2.2, -3.2);
+            controls.maxPolarAngle = Math.PI / 2 - 0.05;
+            controls.update();
+
+            scene.add(new THREE.AmbientLight(0x94a3b8, 0.85));
+            const screenLight = new THREE.PointLight(0xa5b4fc, 1.35, 25);
+            screenLight.position.set(0, 4.2, -3.5);
+            scene.add(screenLight);
+
+            const floor = new THREE.Mesh(
+                new THREE.PlaneGeometry(24, 24),
+                new THREE.MeshStandardMaterial({ color: 0x161925, roughness: 0.85 })
+            );
+            floor.rotation.x = -Math.PI / 2;
+            scene.add(floor);
+
+            const stripMat = new THREE.MeshBasicMaterial({ color: 0x6366f1 });
+            [-5.8, 5.8].forEach(ax => {
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 14), stripMat);
+                strip.position.set(ax, 0.01, 2);
+                scene.add(strip);
+            });
+
+            // 3D 大銀幕
+            const videoEl = document.getElementById('videoPlayer');
+            const videoTex = new THREE.VideoTexture(videoEl);
+            videoTex.minFilter = THREE.LinearFilter;
+            videoTex.magFilter = THREE.LinearFilter;
+
+            const frameMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(11.6, 6.4, 0.25),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a })
+            );
+            frameMesh.position.set(0, 3.6, -6.5);
+            scene.add(frameMesh);
+
+            const screenMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(11.0, 6.0),
+                new THREE.MeshBasicMaterial({ map: videoTex })
+            );
+            screenMesh.position.set(0, 3.6, -6.36);
+            scene.add(screenMesh);
+
+            // 3 排 × 5 張戲院座椅
+            const seatMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 });
+            const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+            for (let row = 0; row < 3; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const x = (col - 2) * 2.2;
+                    const z = 1.5 + row * 2.6;
+                    const chair = new THREE.Group();
+
+                    const cushion = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 1.0), seatMat);
+                    cushion.position.y = 0.45;
+                    const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 0.22), seatMat);
+                    back.position.set(0, 0.95, 0.42);
+                    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4), baseMat);
+                    leg.position.y = 0.22;
+
+                    chair.add(cushion, back, leg);
+                    chair.position.set(x, 0, z);
+                    scene.add(chair);
+                }
+            }
+
+            clock = new THREE.Clock();
+            threeInitialized = true;
+            window.addEventListener('resize', resize3DCinema);
+            animate3D();
+        }
+
+        function resize3DCinema() {
+            if (!threeInitialized) return;
+            const box = document.getElementById('cinema3dCanvasBox');
+            if (!box || box.clientWidth === 0 || box.clientHeight === 0) return;
+            camera.aspect = box.clientWidth / box.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(box.clientWidth, box.clientHeight);
+        }
+
+        function reset3DCamera() {
+            if (!threeInitialized) return;
+            camera.position.set(0, 4.8, 9.6);
+            controls.target.set(0, 2.2, -3.2);
+            controls.update();
+        }
+
+        function createNicknameSprite(name) {
+            const c = document.createElement('canvas');
+            c.width = 256; c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+            ctx.fillRect(16, 10, 224, 44);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(16, 10, 224, 44);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(name.slice(0, 10), 128, 33);
+
+            const tex = new THREE.CanvasTexture(c);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex }));
+            sprite.scale.set(1.8, 0.45, 1);
+            sprite.position.y = 2.25;
+            return sprite;
+        }
+
+        function spawnAvatar(data, animateWalkIn) {
+            if (!threeInitialized || avatarMap.has(data.sessionId)) return;
+
+            const group = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color: data.color || '#4ecdc4' });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.65, 0.34), bodyMat);
+            torso.position.y = 0.95;
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), skinMat);
+            head.position.y = 1.55;
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+            eyeL.position.set(-0.11, 1.58, 0.24);
+            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+            eyeR.position.set(0.11, 1.58, 0.24);
+
+            const leftArm = new THREE.Group();
+            leftArm.position.set(-0.37, 1.22, 0);
+            const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), bodyMat);
+            lArmMesh.position.y = -0.22;
+            leftArm.add(lArmMesh);
+
+            const rightArm = new THREE.Group();
+            rightArm.position.set(0.37, 1.22, 0);
+            const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), bodyMat);
+            rArmMesh.position.y = -0.22;
+            rightArm.add(rArmMesh);
+
+            const leftLeg = new THREE.Group();
+            leftLeg.position.set(-0.15, 0.62, 0);
+            const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
+            lLegMesh.position.y = -0.26;
+            leftLeg.add(lLegMesh);
+
+            const rightLeg = new THREE.Group();
+            rightLeg.position.set(0.15, 0.62, 0);
+            const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
+            rLegMesh.position.y = -0.26;
+            rightLeg.add(rLegMesh);
+
+            const label = createNicknameSprite(data.nickname || '觀眾');
+            group.add(torso, head, eyeL, eyeR, leftArm, rightArm, leftLeg, rightLeg, label);
+
+            const targetPos = new THREE.Vector3(data.x, 0, data.z);
+            if (animateWalkIn) {
+                group.position.set(6.5, 0, 8.8);
+            } else {
+                group.position.copy(targetPos);
+            }
+
+            scene.add(group);
+            avatarMap.set(data.sessionId, {
+                group, leftArm, rightArm, leftLeg, rightLeg,
+                targetPos,
+                state: animateWalkIn ? 'WALKING' : 'SITTING',
+                action: data.action || 'SIT',
+                actionTimer: 0
+            });
+        }
+
+        function removeAvatar(sessionId) {
+            const av = avatarMap.get(sessionId);
+            if (av && scene) {
+                scene.remove(av.group);
+                avatarMap.delete(sessionId);
+            }
+        }
+
+        function clearAllAvatars() {
+            if (!scene) return;
+            avatarMap.forEach(av => scene.remove(av.group));
+            avatarMap.clear();
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            const dt = clock.getDelta();
+            const t = clock.elapsedTime;
+
+            avatarMap.forEach((av) => {
+                if (av.state === 'WALKING') {
+                    const dir = new THREE.Vector3().subVectors(av.targetPos, av.group.position);
+                    const dist = dir.length();
+                    if (dist > 0.12) {
+                        dir.normalize();
+                        av.group.position.addScaledVector(dir, dt * 3.6);
+                        av.group.lookAt(av.targetPos.x, 0, av.targetPos.z);
+                        av.leftLeg.rotation.x = Math.sin(t * 10) * 0.5;
+                        av.rightLeg.rotation.x = -Math.sin(t * 10) * 0.5;
+                        av.leftArm.rotation.x = -Math.sin(t * 10) * 0.5;
+                        av.rightArm.rotation.x = Math.sin(t * 10) * 0.5;
+                    } else {
+                        av.group.position.copy(av.targetPos);
+                        av.group.lookAt(0, 0, -6.5);
+                        av.state = 'SITTING';
+                    }
+                } else {
+                    av.group.lookAt(0, 0, -6.5);
+                    av.leftLeg.rotation.x = -Math.PI / 2.1;
+                    av.rightLeg.rotation.x = -Math.PI / 2.1;
+
+                    if (av.action === 'WAVE' && av.actionTimer > 0) {
+                        av.actionTimer -= dt;
+                        av.rightArm.rotation.z = 2.4 + Math.sin(t * 14) * 0.45;
+                        av.group.position.y = 0.05;
+                    } else if (av.action === 'JUMP' && av.actionTimer > 0) {
+                        av.actionTimer -= dt;
+                        av.group.position.y = 0.05 + Math.abs(Math.sin(t * 9)) * 0.7;
+                        av.leftArm.rotation.z = -2.3;
+                        av.rightArm.rotation.z = 2.3;
+                    } else {
+                        av.action = 'SIT';
+                        av.group.position.y = 0.05;
+                        av.leftArm.rotation.set(0, 0, 0);
+                        av.rightArm.rotation.set(0, 0, 0);
+                    }
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // ====== 房間連線與訊息處理 ======
         function joinRoom() {
             if (typeof ws !== 'undefined' && ws) {
-                ws.onopen = null;
-                ws.onmessage = null;
-                ws.onerror = null;
-                ws.onclose = null;
+                ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null;
                 try { ws.close(); } catch(e){}
                 ws = null;
             }
+
             const roomId = document.getElementById('roomId').value;
             const user = document.getElementById('userName').value.trim();
+            const color = document.getElementById('avatarColor').value || '#4ecdc4';
 
             if (!user) {
                 alert("請填寫您的使用者暱稱！");
@@ -418,15 +1034,18 @@
             ws.onopen = function() {
                 currentRoomId = roomId;
                 currentUser = user;
-                ws.send(JSON.stringify({ action: "JOIN", roomId: roomId, user: user }));
+                lobbyPreviewActive = false;
 
-                // 切換畫面：隱藏大廳、顯示放映室
                 document.getElementById('lobbyView').style.display = 'none';
                 document.getElementById('theaterView').style.display = 'flex';
                 document.getElementById('currentRoomTag').innerText = `放映室 ${roomId} ｜ ${user}`;
                 document.getElementById('chatBox').innerHTML = '';
 
                 initPlayer();
+                init3DCinema();
+                clearAllAvatars();
+
+                ws.send(JSON.stringify({ action: "JOIN", roomId: roomId, user: user, color: color }));
 
                 joinBtn.disabled = false;
                 joinBtn.innerText = "進入房間";
@@ -441,6 +1060,29 @@
                     appendLog(data.sender, data.content, 'SYSTEM');
                 } else if (data.type === 'CHAT') {
                     appendLog(data.sender, data.content, 'CHAT');
+                } else if (data.type === 'ROOM_AVATARS') {
+                    mySessionId = data.mySessionId;
+                    data.avatars.forEach(av => spawnAvatar(av, false));
+                } else if (data.type === 'AVATAR_JOIN') {
+                    spawnAvatar(data.avatar, true);
+                } else if (data.type === 'AVATAR_LEAVE') {
+                    removeAvatar(data.sessionId);
+                } else if (data.type === 'AVATAR_ACTION') {
+                    const av = avatarMap.get(data.sessionId);
+                    if (av) {
+                        av.action = data.avatarAction;
+                        av.actionTimer = 2.5;
+                    }
+                } else if (data.type === 'VIDEO_SYNC') {
+                    if (data.senderId === mySessionId) return;
+                    const video = document.getElementById('videoPlayer');
+                    isRemoteSync = true;
+                    if (Math.abs(video.currentTime - data.time) > 1.0 || data.syncAction === 'SEEK') {
+                        video.currentTime = data.time;
+                    }
+                    if (data.syncAction === 'PLAY') video.play().catch(() => {});
+                    else if (data.syncAction === 'PAUSE') video.pause();
+                    setTimeout(() => { isRemoteSync = false; }, 350);
                 }
             };
 
@@ -463,25 +1105,30 @@
             };
         }
 
+        function sendAvatarAction(avatarAction) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({
+                action: "AVATAR_ACTION",
+                roomId: currentRoomId,
+                avatarAction: avatarAction
+            }));
+        }
+
         function leaveRoom() {
             manualLeave = true;
             if (typeof ws !== 'undefined' && ws) {
-                ws.onopen = null;
-                ws.onmessage = null;
-                ws.onerror = null;
-                ws.onclose = null;
+                ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null;
                 try { ws.close(); } catch(e){}
                 ws = null;
             }
-            manualLeave = true;
-            if (ws && ws.readyState === WebSocket.OPEN) {
-                ws.close();
-            }
             const video = document.getElementById('videoPlayer');
             video.pause();
+            clearAllAvatars();
+            mySessionId = null;
 
             document.getElementById('theaterView').style.display = 'none';
-            document.getElementById('lobbyView').style.display = 'block';
+            document.getElementById('lobbyView').style.display = 'flex';
+            lobbyPreviewActive = true;
         }
 
         function updateUserDropdown(users) {
@@ -516,7 +1163,6 @@
         function appendLog(sender, text, type) {
             const box = document.getElementById('chatBox');
             const div = document.createElement('div');
-
             if (type === 'SYSTEM') {
                 div.className = 'msg msg-system';
                 div.textContent = text;
@@ -531,19 +1177,15 @@
                 div.appendChild(userSpan);
                 div.appendChild(contentSpan);
             }
-
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
+
+        window.addEventListener('beforeunload', function() {
+            if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
+                ws.close();
+            }
+        });
     </script>
-
-<script>
-window.addEventListener('beforeunload', function() {
-    if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
-        ws.close();
-    }
-});
-</script>
 </body>
-
 </html>

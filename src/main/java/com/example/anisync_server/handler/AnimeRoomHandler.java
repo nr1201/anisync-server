@@ -1,6 +1,8 @@
 package com.example.anisync_server.handler;
 
 import com.example.anisync_server.manager.RoomManager;
+import com.example.anisync_server.model.AvatarState;
+import com.example.anisync_server.service.CinemaAvatarService;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -10,16 +12,19 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.util.Collection;
 import java.util.List;
 
 @Component
 public class AnimeRoomHandler extends TextWebSocketHandler {
 
     private final RoomManager roomManager;
+    private final CinemaAvatarService avatarService;
     private final Gson gson = new Gson();
 
-    public AnimeRoomHandler(RoomManager roomManager) {
+    public AnimeRoomHandler(RoomManager roomManager, CinemaAvatarService avatarService) {
         this.roomManager = roomManager;
+        this.avatarService = avatarService;
     }
 
     @Override
@@ -31,16 +36,34 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
 
             if ("JOIN".equals(action)) {
                 String user = json.get("user").getAsString();
+                String color = json.has("color") ? json.get("color").getAsString() : "#4ecdc4";
+
                 roomManager.registerUser(roomId, user, session);
 
-                // 1. 廣播系統進入訊息
+                // 1. 先取得房間內「原本就已經在的 3D 人物」並傳給剛進來的人
+                Collection<AvatarState> existingAvatars = avatarService.getRoomAvatars(roomId);
+                JsonObject initAvatarsMsg = new JsonObject();
+                initAvatarsMsg.addProperty("type", "ROOM_AVATARS");
+                initAvatarsMsg.addProperty("mySessionId", session.getId());
+                initAvatarsMsg.add("avatars", gson.toJsonTree(existingAvatars));
+                if (session.isOpen()) {
+                    session.sendMessage(new TextMessage(initAvatarsMsg.toString()));
+                }
+
+                // 2. 幫剛進來的人分配 3D 座位，並廣播「新人物進場」給全房間（含自己）
+                AvatarState myAvatar = avatarService.joinRoom(roomId, session.getId(), user, color);
+                JsonObject joinAvatarMsg = new JsonObject();
+                joinAvatarMsg.addProperty("type", "AVATAR_JOIN");
+                joinAvatarMsg.add("avatar", gson.toJsonTree(myAvatar));
+                roomManager.broadcastToRoom(roomId, joinAvatarMsg.toString());
+
+                // 3. 保留原本的系統通知與在線名單廣播
                 JsonObject res = new JsonObject();
                 res.addProperty("type", "SYSTEM");
                 res.addProperty("sender", "系統");
                 res.addProperty("content", user + " 加入了放映室！");
                 roomManager.broadcastToRoom(roomId, res.toString());
 
-                // 2. 廣播最新在線名單及人數
                 broadcastUserList(roomId);
 
             } else if ("CHAT".equals(action)) {
@@ -50,6 +73,27 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                 res.addProperty("type", "CHAT");
                 res.addProperty("sender", user);
                 res.addProperty("content", content);
+                roomManager.broadcastToRoom(roomId, res.toString());
+
+            } else if ("AVATAR_ACTION".equals(action)) {
+                String avatarAction = json.has("avatarAction") ? json.get("avatarAction").getAsString() : "WAVE";
+                AvatarState updated = avatarService.updateAction(roomId, session.getId(), avatarAction);
+                if (updated != null) {
+                    JsonObject res = new JsonObject();
+                    res.addProperty("type", "AVATAR_ACTION");
+                    res.addProperty("sessionId", session.getId());
+                    res.addProperty("avatarAction", avatarAction);
+                    roomManager.broadcastToRoom(roomId, res.toString());
+                }
+
+            } else if ("VIDEO_SYNC".equals(action)) {
+                String syncAction = json.get("syncAction").getAsString();
+                double time = json.has("time") ? json.get("time").getAsDouble() : 0.0;
+                JsonObject res = new JsonObject();
+                res.addProperty("type", "VIDEO_SYNC");
+                res.addProperty("senderId", session.getId());
+                res.addProperty("syncAction", syncAction);
+                res.addProperty("time", time);
                 roomManager.broadcastToRoom(roomId, res.toString());
             }
         } catch (Exception e) {
@@ -63,7 +107,7 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
         JsonObject statusMsg = new JsonObject();
         statusMsg.addProperty("type", "PRESENCE");
         statusMsg.addProperty("onlineCount", userList.size());
-        statusMsg.add("users", gson.toJsonTree(userList)); // 序列化為 JSON 陣列
+        statusMsg.add("users", gson.toJsonTree(userList));
 
         roomManager.broadcastToRoom(roomId, statusMsg.toString());
     }
@@ -72,7 +116,14 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         String roomId = roomManager.unregisterSession(session);
         if (roomId != null) {
-            // 人員離開，即時廣播最新名單
+            AvatarState removed = avatarService.leaveRoom(roomId, session.getId());
+            if (removed != null) {
+                JsonObject leaveMsg = new JsonObject();
+                leaveMsg.addProperty("type", "AVATAR_LEAVE");
+                leaveMsg.addProperty("sessionId", session.getId());
+                leaveMsg.addProperty("nickname", removed.getNickname());
+                roomManager.broadcastToRoom(roomId, leaveMsg.toString());
+            }
             broadcastUserList(roomId);
         }
     }
