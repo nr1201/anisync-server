@@ -16,24 +16,31 @@ public class RoomManager {
     // 使用者名稱對照：RoomId -> Map<SessionId, UserName>
     private final Map<String, Map<String, String>> roomUsers = new ConcurrentHashMap<>();
 
-    // 加入房間
-    public void registerUser(String roomId, String username, WebSocketSession session) {
+    // 記錄每個 Session 最後活動時間（毫秒）
+    private final Map<String, Long> sessionLastActive = new ConcurrentHashMap<>();
+
+    // 加入房間（回傳被踢除的重複舊 Session ID 列表）
+    public List<String> registerUser(String roomId, String username, WebSocketSession session) {
         Set<WebSocketSession> sessions = roomSessions.computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet());
         Map<String, String> users = roomUsers.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
 
-        // 🔥 防幽靈機制：如果房間裡已經有同名使用者，強制踢除並關閉舊連線
+        // 防幽靈機制：如果房間裡已經有同名使用者，強制踢除並關閉舊連線
         List<String> oldSessionIds = new ArrayList<>();
         for (Map.Entry<String, String> entry : users.entrySet()) {
-            if (entry.getValue().equals(username)) {
+            if (entry.getValue().equals(username) && !entry.getKey().equals(session.getId())) {
                 oldSessionIds.add(entry.getKey());
             }
         }
 
         for (String oldId : oldSessionIds) {
             users.remove(oldId);
+            sessionLastActive.remove(oldId);
             for (WebSocketSession s : sessions) {
                 if (s.getId().equals(oldId)) {
                     sessions.remove(s);
+                    synchronized (s) {
+                        s.getAttributes().remove("roomId");
+                    }
                     try {
                         if (s.isOpen()) {
                             s.close();
@@ -48,12 +55,34 @@ public class RoomManager {
         // 保存新 Session 與 User
         sessions.add(session);
         users.put(session.getId(), username);
+        sessionLastActive.put(session.getId(), System.currentTimeMillis());
 
         // 綁定屬性到 Session，斷線時好查詢
         session.getAttributes().put("roomId", roomId);
         session.getAttributes().put("userName", username);
 
         System.out.printf("[Java Concurrency] 使用者 [%s] 加入房間 [%s]%n", username, roomId);
+        return oldSessionIds;
+    }
+
+    // 更新心跳時間
+    public void touchSession(WebSocketSession session) {
+        sessionLastActive.put(session.getId(), System.currentTimeMillis());
+    }
+
+    // 找出已斷線或超過 timeoutMillis 沒回應的 Session
+    public List<WebSocketSession> getExpiredSessions(long timeoutMillis) {
+        long now = System.currentTimeMillis();
+        List<WebSocketSession> expired = new ArrayList<>();
+        for (Set<WebSocketSession> sessions : roomSessions.values()) {
+            for (WebSocketSession s : sessions) {
+                long lastActive = sessionLastActive.getOrDefault(s.getId(), now);
+                if (!s.isOpen() || (now - lastActive > timeoutMillis)) {
+                    expired.add(s);
+                }
+            }
+        }
+        return expired;
     }
 
     // 取得指定房間在線人數
@@ -71,10 +100,15 @@ public class RoomManager {
         return Collections.emptyList();
     }
 
-    // 使用者退出
+    // 使用者退出（保證同一 Session 只會回傳一次 roomId，避免重複廣播離開）
     public String unregisterSession(WebSocketSession session) {
-        String roomId = (String) session.getAttributes().get("roomId");
-        String username = (String) session.getAttributes().get("userName");
+        String roomId;
+        String username;
+        synchronized (session) {
+            roomId = (String) session.getAttributes().remove("roomId");
+            username = (String) session.getAttributes().get("userName");
+        }
+        sessionLastActive.remove(session.getId());
 
         if (roomId != null) {
             Set<WebSocketSession> sessions = roomSessions.get(roomId);
@@ -106,7 +140,7 @@ public class RoomManager {
                 if (s.isOpen()) {
                     try {
                         s.sendMessage(msg);
-                    } catch (IOException e) {
+                    } catch (Exception e) {
                         e.printStackTrace();
                     }
                 }
