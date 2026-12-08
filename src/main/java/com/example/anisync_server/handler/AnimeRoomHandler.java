@@ -14,9 +14,6 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.Collection;
 import java.util.List;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 @Component
 public class AnimeRoomHandler extends TextWebSocketHandler {
@@ -24,71 +21,24 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
     private final RoomManager roomManager;
     private final CinemaAvatarService avatarService;
     private final Gson gson = new Gson();
-    private final ScheduledExecutorService heartbeatScheduler;
 
     public AnimeRoomHandler(RoomManager roomManager, CinemaAvatarService avatarService) {
         this.roomManager = roomManager;
         this.avatarService = avatarService;
-
-        this.heartbeatScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "ws-heartbeat-reaper");
-            t.setDaemon(true);
-            return t;
-        });
-        // 每 10 秒檢查一次超過 35 秒沒心跳的連線（手機殺掉 App 或斷網）
-        this.heartbeatScheduler.scheduleAtFixedRate(this::cleanupExpiredSessions, 10, 10, TimeUnit.SECONDS);
-    }
-
-    private void cleanupExpiredSessions() {
-        try {
-            List<WebSocketSession> expired = roomManager.getExpiredSessions(35_000L);
-            for (WebSocketSession s : expired) {
-                handleLeave(s);
-                try {
-                    if (s.isOpen()) {
-                        s.close(CloseStatus.SESSION_NOT_RELIABLE);
-                    }
-                } catch (Exception ignored) {}
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
     }
 
     @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
         try {
-            roomManager.touchSession(session);
-
             JsonObject json = JsonParser.parseString(message.getPayload()).getAsJsonObject();
-            String action = json.has("action") ? json.get("action").getAsString() : "";
-
-            if ("PING".equals(action)) {
-                return;
-            }
-            if ("LEAVE".equals(action)) {
-                handleLeave(session);
-                return;
-            }
-
+            String action = json.get("action").getAsString();
             String roomId = json.get("roomId").getAsString();
 
             if ("JOIN".equals(action)) {
                 String user = json.get("user").getAsString();
                 String color = json.has("color") ? json.get("color").getAsString() : "#4ecdc4";
 
-                // 註冊使用者並取得被踢掉的同名舊 Session，順便把舊 3D 人物清掉
-                List<String> kickedIds = roomManager.registerUser(roomId, user, session);
-                for (String oldId : kickedIds) {
-                    AvatarState kickedAvatar = avatarService.leaveRoom(roomId, oldId);
-                    if (kickedAvatar != null) {
-                        JsonObject leaveOldMsg = new JsonObject();
-                        leaveOldMsg.addProperty("type", "AVATAR_LEAVE");
-                        leaveOldMsg.addProperty("sessionId", oldId);
-                        leaveOldMsg.addProperty("nickname", kickedAvatar.getNickname());
-                        roomManager.broadcastToRoom(roomId, leaveOldMsg.toString());
-                    }
-                }
+                roomManager.registerUser(roomId, user, session);
 
                 // 1. 先取得房間內「原本就已經在的 3D 人物」並傳給剛進來的人
                 Collection<AvatarState> existingAvatars = avatarService.getRoomAvatars(roomId);
@@ -162,41 +112,25 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
         roomManager.broadcastToRoom(roomId, statusMsg.toString());
     }
 
-    private void handleLeave(WebSocketSession session) {
+    @Override
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         String roomId = roomManager.unregisterSession(session);
         if (roomId != null) {
             AvatarState removed = avatarService.leaveRoom(roomId, session.getId());
-            String nickname = (removed != null)
-                    ? removed.getNickname()
-                    : (String) session.getAttributes().get("userName");
-
             if (removed != null) {
                 JsonObject leaveMsg = new JsonObject();
                 leaveMsg.addProperty("type", "AVATAR_LEAVE");
                 leaveMsg.addProperty("sessionId", session.getId());
                 leaveMsg.addProperty("nickname", removed.getNickname());
                 roomManager.broadcastToRoom(roomId, leaveMsg.toString());
-            }
 
-            if (nickname != null && !nickname.isEmpty()) {
                 JsonObject sysMsg = new JsonObject();
                 sysMsg.addProperty("type", "SYSTEM");
                 sysMsg.addProperty("sender", "系統");
-                sysMsg.addProperty("content", nickname + " 離開了放映室！");
+                sysMsg.addProperty("content", removed.getNickname() + " 離開了放映室！");
                 roomManager.broadcastToRoom(roomId, sysMsg.toString());
             }
-
             broadcastUserList(roomId);
         }
-    }
-
-    @Override
-    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-        handleLeave(session);
-    }
-
-    @Override
-    public void handleTransportError(WebSocketSession session, Throwable exception) {
-        handleLeave(session);
     }
 }

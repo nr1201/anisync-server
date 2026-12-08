@@ -1004,8 +1004,6 @@
         }
 
         // ====== 房間連線與訊息處理 ======
-        let pingTimer = null;
-
         function joinRoom() {
             if (typeof ws !== 'undefined' && ws) {
                 ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null;
@@ -1025,7 +1023,6 @@
 
             const joinBtn = document.getElementById('joinBtn');
             joinBtn.disabled = true;
-            joinBtn.innerText = "連線中...";
             manualLeave = false;
 
             const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1047,18 +1044,6 @@
                 clearAllAvatars();
 
                 ws.send(JSON.stringify({ action: "JOIN", roomId: roomId, user: user, color: color }));
-
-                if (pingTimer) clearInterval(pingTimer);
-                pingTimer = setInterval(() => {
-                    if (!ws || ws.readyState === WebSocket.CLOSED) {
-                        clearInterval(pingTimer);
-                        pingTimer = null;
-                        return;
-                    }
-                    if (ws.readyState === WebSocket.OPEN) {
-                        ws.send(JSON.stringify({ action: "PING", roomId: currentRoomId }));
-                    }
-                }, 10000);
 
                 joinBtn.disabled = false;
                 joinBtn.innerText = "進入房間";
@@ -1129,13 +1114,7 @@
 
         function leaveRoom() {
             manualLeave = true;
-            if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
             if (typeof ws !== 'undefined' && ws) {
-                try {
-                    if (ws.readyState === WebSocket.OPEN && currentRoomId) {
-                        ws.send(JSON.stringify({ action: "LEAVE", roomId: currentRoomId }));
-                    }
-                } catch(e){}
                 ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null;
                 try { ws.close(); } catch(e){}
                 ws = null;
@@ -1200,19 +1179,11 @@
             box.scrollTop = box.scrollHeight;
         }
 
-        function handlePageExit() {
-            if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        window.addEventListener('beforeunload', function() {
             if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
-                try {
-                    if (typeof currentRoomId !== 'undefined' && currentRoomId) {
-                        ws.send(JSON.stringify({ action: "LEAVE", roomId: currentRoomId }));
-                    }
-                    ws.close();
-                } catch(e){}
+                ws.close();
             }
-        }
-        window.addEventListener('beforeunload', handlePageExit);
-        window.addEventListener('pagehide', handlePageExit);
+        });
     </script>
 </body>
 </html>
