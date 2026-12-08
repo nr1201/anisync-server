@@ -1198,11 +1198,13 @@
             box.scrollTop = box.scrollHeight;
         }
 
-        window.addEventListener('beforeunload', function() {
+        function closeWsOnExit() {
             if (typeof ws !== 'undefined' && ws && ws.readyState === WebSocket.OPEN) {
                 ws.close();
             }
-        });
+        }
+        window.addEventListener('beforeunload', closeWsOnExit);
+        window.addEventListener('pagehide', closeWsOnExit);
     </script>
 </body>
 </html>
