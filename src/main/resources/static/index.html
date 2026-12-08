@@ -1030,27 +1030,25 @@
             ws = new WebSocket(`${wsProtocol}//${host}/ws/room`);
 
             ws.onopen = function() {
-                currentRoomId = roomId;
-                currentUser = user;
-                lobbyPreviewActive = false;
-
-                document.getElementById('lobbyView').style.display = 'none';
-                document.getElementById('theaterView').style.display = 'flex';
-                document.getElementById('currentRoomTag').innerText = `放映室 ${roomId} ｜ ${user}`;
-                document.getElementById('chatBox').innerHTML = '';
-
-                initPlayer();
-                init3DCinema();
-                clearAllAvatars();
-
                 ws.send(JSON.stringify({ action: "JOIN", roomId: roomId, user: user, color: color }));
-
-                joinBtn.disabled = false;
-                joinBtn.innerText = "進入房間";
             };
 
             ws.onmessage = function(event) {
                 const data = JSON.parse(event.data);
+                if (data.type === 'JOIN_ERROR') {
+                    manualLeave = true;
+                    joinBtn.disabled = false;
+                    joinBtn.innerText = "進入房間";
+                    if (ws) {
+                        ws.onclose = null;
+                        ws.onerror = null;
+                        try { ws.close(); } catch (e) {}
+                        ws = null;
+                    }
+                    alert(data.message || "已經使用過暱稱！");
+                    document.getElementById('userName').focus();
+                    return;
+                }
                 if (data.type === 'PRESENCE') {
                     document.getElementById('statusText').innerText = `在線: ${data.onlineCount} 人`;
                     updateUserDropdown(data.users);
@@ -1059,6 +1057,22 @@
                 } else if (data.type === 'CHAT') {
                     appendLog(data.sender, data.content, 'CHAT');
                 } else if (data.type === 'ROOM_AVATARS') {
+                    currentRoomId = roomId;
+                    currentUser = user;
+                    lobbyPreviewActive = false;
+
+                    document.getElementById('lobbyView').style.display = 'none';
+                    document.getElementById('theaterView').style.display = 'flex';
+                    document.getElementById('currentRoomTag').innerText = `放映室 ${roomId} ｜ ${user}`;
+                    document.getElementById('chatBox').innerHTML = '';
+
+                    initPlayer();
+                    init3DCinema();
+                    clearAllAvatars();
+
+                    joinBtn.disabled = false;
+                    joinBtn.innerText = "進入房間";
+
                     mySessionId = data.mySessionId;
                     data.avatars.forEach(av => spawnAvatar(av, false));
                 } else if (data.type === 'AVATAR_JOIN') {
@@ -1095,6 +1109,11 @@
             };
 
             ws.onclose = function() {
+                if (document.getElementById('lobbyView').style.display !== 'none') {
+                    joinBtn.disabled = false;
+                    joinBtn.innerText = "進入房間";
+                    return;
+                }
                 document.getElementById('statusText').innerText = "連線已中斷 (0 人)";
                 updateUserDropdown([]);
                 if (!manualLeave && document.getElementById('theaterView').style.display !== 'none') {

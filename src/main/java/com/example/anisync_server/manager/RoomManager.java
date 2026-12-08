@@ -16,31 +16,31 @@ public class RoomManager {
     // 使用者名稱對照：RoomId -> Map<SessionId, UserName>
     private final Map<String, Map<String, String>> roomUsers = new ConcurrentHashMap<>();
 
-    // 加入房間
-    public void registerUser(String roomId, String username, WebSocketSession session) {
+    // 嘗試加入房間：若房間內已有同名且在線的使用者則回傳 false（不踢原本的人）
+    public synchronized boolean tryRegisterUser(String roomId, String username, WebSocketSession session) {
         Set<WebSocketSession> sessions = roomSessions.computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet());
         Map<String, String> users = roomUsers.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
 
-        // 🔥 防幽靈機制：如果房間裡已經有同名使用者，強制踢除並關閉舊連線
-        List<String> oldSessionIds = new ArrayList<>();
-        for (Map.Entry<String, String> entry : users.entrySet()) {
+        Iterator<Map.Entry<String, String>> it = users.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<String, String> entry = it.next();
             if (entry.getValue().equals(username)) {
-                oldSessionIds.add(entry.getKey());
-            }
-        }
-
-        for (String oldId : oldSessionIds) {
-            users.remove(oldId);
-            for (WebSocketSession s : sessions) {
-                if (s.getId().equals(oldId)) {
-                    sessions.remove(s);
-                    try {
-                        if (s.isOpen()) {
-                            s.close();
-                        }
-                    } catch (IOException ignored) {}
-                    System.out.printf("[Java Concurrency] 自動踢除重複幽靈連線: [%s] (舊Session: %s)%n", username, oldId);
-                    break;
+                String existingId = entry.getKey();
+                WebSocketSession existingSession = null;
+                for (WebSocketSession s : sessions) {
+                    if (s.getId().equals(existingId)) {
+                        existingSession = s;
+                        break;
+                    }
+                }
+                if (existingSession != null && existingSession.isOpen()) {
+                    return false; // 該暱稱正在房間內使用中
+                } else {
+                    // 若舊連線其實早已關閉，順手清掉殘留紀錄
+                    it.remove();
+                    if (existingSession != null) {
+                        sessions.remove(existingSession);
+                    }
                 }
             }
         }
@@ -54,6 +54,7 @@ public class RoomManager {
         session.getAttributes().put("userName", username);
 
         System.out.printf("[Java Concurrency] 使用者 [%s] 加入房間 [%s]%n", username, roomId);
+        return true;
     }
 
     // 取得指定房間在線人數

@@ -35,10 +35,19 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
             String roomId = json.get("roomId").getAsString();
 
             if ("JOIN".equals(action)) {
-                String user = json.get("user").getAsString();
+                String user = json.get("user").getAsString().trim();
                 String color = json.has("color") ? json.get("color").getAsString() : "#4ecdc4";
 
-                roomManager.registerUser(roomId, user, session);
+                if (!roomManager.tryRegisterUser(roomId, user, session)) {
+                    JsonObject errMsg = new JsonObject();
+                    errMsg.addProperty("type", "JOIN_ERROR");
+                    errMsg.addProperty("message", "已經使用過暱稱「" + user + "」，請更換其他暱稱！");
+                    if (session.isOpen()) {
+                        session.sendMessage(new TextMessage(errMsg.toString()));
+                        session.close(CloseStatus.POLICY_VIOLATION);
+                    }
+                    return;
+                }
 
                 // 1. 先取得房間內「原本就已經在的 3D 人物」並傳給剛進來的人
                 Collection<AvatarState> existingAvatars = avatarService.getRoomAvatars(roomId);
