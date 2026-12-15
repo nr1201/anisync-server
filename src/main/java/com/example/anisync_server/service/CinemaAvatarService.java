@@ -13,8 +13,40 @@ public class CinemaAvatarService {
     public static final int ROWS = 3;
     public static final int COLS = 5;
     public static final int MAX_SEATS = ROWS * COLS;
+    public static final double ROW_STEP_HEIGHT = 0.55;
+
+    public static class SeatJoinResult {
+        public enum Status {
+            SUCCESS,
+            ROOM_FULL,
+            SEAT_OCCUPIED,
+            INVALID_SEAT
+        }
+
+        private final Status status;
+        private final AvatarState avatar;
+
+        public SeatJoinResult(Status status, AvatarState avatar) {
+            this.status = status;
+            this.avatar = avatar;
+        }
+
+        public Status getStatus() { return status; }
+        public AvatarState getAvatar() { return avatar; }
+    }
+
+    public static String formatSeatNumber(int seatIndex) {
+        int row = seatIndex / COLS;
+        int col = seatIndex % COLS;
+        return String.valueOf((char) ('A' + row)) + (col + 1);
+    }
 
     public synchronized AvatarState joinRoom(String roomId, String sessionId, String nickname, String color) {
+        return joinRoomWithSeat(roomId, sessionId, nickname, color, null).getAvatar();
+    }
+
+    public synchronized SeatJoinResult joinRoomWithSeat(
+            String roomId, String sessionId, String nickname, String color, Integer preferredSeatIndex) {
         Map<String, AvatarState> avatars = roomAvatars.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
 
         Set<Integer> occupiedSeats = new HashSet<>();
@@ -22,25 +54,40 @@ public class CinemaAvatarService {
             occupiedSeats.add(existing.getSeatIndex());
         }
 
-        int seatIndex = 0;
-        while (seatIndex < MAX_SEATS && occupiedSeats.contains(seatIndex)) {
-            seatIndex++;
+        if (occupiedSeats.size() >= MAX_SEATS) {
+            return new SeatJoinResult(SeatJoinResult.Status.ROOM_FULL, null);
         }
-        if (seatIndex >= MAX_SEATS) {
-            return null;
+
+        int seatIndex;
+        if (preferredSeatIndex != null) {
+            if (preferredSeatIndex < 0 || preferredSeatIndex >= MAX_SEATS) {
+                return new SeatJoinResult(SeatJoinResult.Status.INVALID_SEAT, null);
+            }
+            if (occupiedSeats.contains(preferredSeatIndex)) {
+                return new SeatJoinResult(SeatJoinResult.Status.SEAT_OCCUPIED, null);
+            }
+            seatIndex = preferredSeatIndex;
+        } else {
+            seatIndex = 0;
+            while (seatIndex < MAX_SEATS && occupiedSeats.contains(seatIndex)) {
+                seatIndex++;
+            }
+            if (seatIndex >= MAX_SEATS) {
+                return new SeatJoinResult(SeatJoinResult.Status.ROOM_FULL, null);
+            }
         }
 
         int row = seatIndex / COLS;
         int col = seatIndex % COLS;
-        String seatNumber = String.valueOf((char) ('A' + row)) + (col + 1);
+        String seatNumber = formatSeatNumber(seatIndex);
         double x = (col - 2) * 2.2;
-        double y = 0.0;
+        double y = row * ROW_STEP_HEIGHT;
         double z = 1.5 + row * 2.6;
 
         String safeColor = (color != null && !color.trim().isEmpty()) ? color : "#4ecdc4";
         AvatarState avatar = new AvatarState(sessionId, roomId, nickname, safeColor, seatIndex, seatNumber, x, y, z);
         avatars.put(sessionId, avatar);
-        return avatar;
+        return new SeatJoinResult(SeatJoinResult.Status.SUCCESS, avatar);
     }
 
     public Collection<AvatarState> getRoomAvatars(String roomId) {

@@ -37,6 +37,9 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
             if ("JOIN".equals(action)) {
                 String user = json.get("user").getAsString().trim();
                 String color = json.has("color") ? json.get("color").getAsString() : "#4ecdc4";
+                Integer preferredSeatIndex = (json.has("seatIndex") && !json.get("seatIndex").isJsonNull())
+                        ? json.get("seatIndex").getAsInt()
+                        : null;
 
                 RoomManager.JoinResult result = roomManager.tryRegisterUser(
                         roomId, user, session, CinemaAvatarService.MAX_SEATS
@@ -51,18 +54,26 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                     return;
                 }
 
-                // 1. 先取得房間內「原本就已經在的 3D 人物」
                 Collection<AvatarState> existingAvatars = avatarService.getRoomAvatars(roomId);
 
-                // 2. 幫剛進來的人分配 3D 座位
-                AvatarState myAvatar = avatarService.joinRoom(roomId, session.getId(), user, color);
-                if (myAvatar == null) {
+                CinemaAvatarService.SeatJoinResult seatResult =
+                        avatarService.joinRoomWithSeat(roomId, session.getId(), user, color, preferredSeatIndex);
+
+                if (seatResult.getStatus() != CinemaAvatarService.SeatJoinResult.Status.SUCCESS) {
                     roomManager.unregisterSession(session);
-                    sendJoinErrorAndClose(session, "放映室 " + roomId + " 已滿座（上限 " + CinemaAvatarService.MAX_SEATS + " 人），請選擇其他放映室！");
+                    if (seatResult.getStatus() == CinemaAvatarService.SeatJoinResult.Status.SEAT_OCCUPIED && preferredSeatIndex != null) {
+                        String seatLabel = CinemaAvatarService.formatSeatNumber(preferredSeatIndex);
+                        sendJoinErrorAndClose(session, "座位 " + seatLabel + " 剛剛被其他觀眾選走了，請改選其他座位！");
+                    } else if (seatResult.getStatus() == CinemaAvatarService.SeatJoinResult.Status.INVALID_SEAT) {
+                        sendJoinErrorAndClose(session, "無效的座位編號，請重新選擇座位！");
+                    } else {
+                        sendJoinErrorAndClose(session, "放映室 " + roomId + " 已滿座（上限 " + CinemaAvatarService.MAX_SEATS + " 人），請選擇其他放映室！");
+                    }
                     return;
                 }
 
-                // 3. 傳送現有座位人物給剛進來的人
+                AvatarState myAvatar = seatResult.getAvatar();
+
                 JsonObject initAvatarsMsg = new JsonObject();
                 initAvatarsMsg.addProperty("type", "ROOM_AVATARS");
                 initAvatarsMsg.addProperty("mySessionId", session.getId());
@@ -71,13 +82,11 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                     session.sendMessage(new TextMessage(initAvatarsMsg.toString()));
                 }
 
-                // 4. 廣播「新人物進場」給全房間（含自己）
                 JsonObject joinAvatarMsg = new JsonObject();
                 joinAvatarMsg.addProperty("type", "AVATAR_JOIN");
                 joinAvatarMsg.add("avatar", gson.toJsonTree(myAvatar));
                 roomManager.broadcastToRoom(roomId, joinAvatarMsg.toString());
 
-                // 5. 系統通知與在線名單廣播
                 JsonObject res = new JsonObject();
                 res.addProperty("type", "SYSTEM");
                 res.addProperty("sender", "系統");

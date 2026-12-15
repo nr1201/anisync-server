@@ -91,7 +91,7 @@
             position: relative;
             z-index: 5;
             width: 100%;
-            max-width: 450px;
+            max-width: 520px;
             background: rgba(24, 26, 34, 0.92);
             border: 1px solid rgba(250, 204, 21, 0.28);
             border-radius: 16px;
@@ -204,6 +204,200 @@
         }
         button.btn-primary:hover { filter: brightness(1.1); }
         button.btn-primary:disabled { background: #43464f; color: #999; cursor: not-allowed; }
+
+        /* 進場前座位選擇與篩選器 */
+        .seat-picker-section {
+            margin-bottom: 14px;
+            padding: 12px 14px;
+            background: rgba(11, 13, 20, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+        }
+        .seat-picker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .seat-picker-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        .seat-selected-badge {
+            font-size: 12px;
+            padding: 3px 0;
+            background: transparent;
+            border: 1px solid transparent;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+        .seat-selected-badge.chosen {
+            color: #fde047;
+            font-weight: 600;
+        }
+        .seat-filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .seat-filter-btn {
+            background: #1e2230;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .seat-filter-btn:hover { border-color: #6366f1; color: #ffffff; }
+        .seat-filter-btn.active {
+            background: #4f46e5;
+            border-color: #818cf8;
+            color: #ffffff;
+        }
+        .seat-filter-btn.toggle-empty.active {
+            background: #4f46e5;
+            border-color: #818cf8;
+            color: #ffffff;
+        }
+        .seat-refresh-btn {
+            margin-left: auto;
+            background: transparent;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .seat-refresh-btn:hover { color: #ffffff; border-color: #64748b; }
+        .screen-indicator {
+            width: calc(100% - 70px);
+            margin: 0 0 10px 70px;
+            padding: 4px 0;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            color: #c7d2fe;
+            background: linear-gradient(180deg, rgba(99, 102, 241, 0.35), rgba(99, 102, 241, 0.05));
+            border-top: 2px solid #818cf8;
+            border-radius: 50% 50% 0 0 / 10px 10px 0 0;
+        }
+        .entrance-indicator-row {
+            width: calc(100% - 70px);
+            margin: 0 0 8px 70px;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .entrance-door-tag {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6ee7b7;
+            background: rgba(6, 78, 59, 0.45);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            border-right: 3px solid #34d399;
+            padding: 2px 8px;
+            border-radius: 4px 2px 2px 4px;
+            letter-spacing: 1px;
+        }
+        .seat-grid-rows {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .seat-row-item {
+            display: grid;
+            grid-template-columns: 64px repeat(5, 1fr);
+            gap: 6px;
+            align-items: center;
+        }
+        .seat-row-label {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .seat-btn {
+            position: relative;
+            padding: 7px 2px;
+            border-radius: 7px;
+            border: 1px solid #475569;
+            background: #2b1820;
+            color: #f8fafc;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.12s, border-color 0.12s, background 0.12s, opacity 0.15s;
+        }
+        .seat-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: #facc15;
+            background: #4c1d24;
+        }
+        .seat-btn.selected {
+            background: linear-gradient(135deg, #f59e0b 0%, #eab308 100%);
+            border-color: #fef08a;
+            color: #111827;
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+        }
+        .seat-btn.occupied {
+            background: #1a1d26;
+            border-color: #2c3140;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+        .seat-btn.filtered-hidden {
+            opacity: 0.14;
+            pointer-events: none;
+        }
+        .seat-occupant-dot {
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .seat-picker-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 11px;
+            color: #94a3b8;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .seat-legend {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .seat-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .legend-box {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+        .seat-picker-notice {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #fbbf24;
+            display: none;
+        }
 
         /* ===== 階段二：放映室主畫面 ===== */
         #theaterView {
@@ -554,7 +748,39 @@
                        onkeydown="if(event.key === 'Enter' && !event.isComposing) joinRoom()">
             </div>
 
-            <button class="btn-primary" id="joinBtn" onclick="joinRoom()">進入房間</button>
+            <!-- 座位篩選與選位器 -->
+            <div class="seat-picker-section">
+                <div class="seat-picker-header">
+                    <span class="seat-picker-title">選擇觀影座位：</span>
+                    <span class="seat-selected-badge" id="seatSelectedBadge">尚未選擇座位</span>
+                </div>
+
+                <div class="seat-filter-bar">
+                    <button type="button" class="seat-filter-btn active" onclick="setSeatRowFilter('ALL', this)">全部</button>
+                    <button type="button" class="seat-filter-btn" onclick="setSeatRowFilter('0', this)">A 排・前排</button>
+                    <button type="button" class="seat-filter-btn" onclick="setSeatRowFilter('1', this)">B 排・階梯</button>
+                    <button type="button" class="seat-filter-btn" onclick="setSeatRowFilter('2', this)">C 排・高排</button>
+                    <button type="button" class="seat-filter-btn toggle-empty" id="onlyEmptyToggleBtn" onclick="toggleOnlyEmptySeats()">只看空位</button>
+                </div>
+
+                <div class="screen-indicator">螢幕方向（SCREEN）</div>
+                <div class="entrance-indicator-row">
+                    <span class="entrance-door-tag" title="觀眾將從右前方出入口走進放映室">出入口</span>
+                </div>
+                <div class="seat-grid-rows" id="seatGridRows"></div>
+
+                <div class="seat-picker-footer">
+                    <div class="seat-legend">
+                        <span><i class="legend-box" style="background:#2b1820; border:1px solid #475569;"></i> 可選</span>
+                        <span><i class="legend-box" style="background:#eab308;"></i> 已選</span>
+                        <span><i class="legend-box" style="background:#1a1d26; border:1px solid #2c3140;"></i> 已佔用</span>
+                    </div>
+                    <span id="seatAvailabilityText">剩餘 15 / 15 位</span>
+                </div>
+                <div class="seat-picker-notice" id="seatPickerNotice"></div>
+            </div>
+
+            <button class="btn-primary" id="joinBtn" onclick="joinRoom()">進入放映室</button>
         </div>
     </div>
 
@@ -643,10 +869,32 @@
         let previewScene, previewCamera, previewRenderer, previewAvatarGroup, previewBodyMat;
         let lobbyPreviewActive = true;
 
+        // 大廳選位篩選器狀態
+        let selectedSeatIndex = null;
+        let seatRowFilter = 'ALL';
+        let onlyEmptySeats = false;
+        const occupiedSeatMap = new Map();
+        let seatPollTimer = null;
+        let lastSeatSnapshot = null;
+
         // 主放映廳 Three.js 相關變數
         let threeInitialized = false;
         let scene, camera, renderer, controls, clock;
         const avatarMap = new Map();
+
+        // 影廳壁燈與照明自動控制
+        let theaterLightsOn = true;
+        let houseLightLevel = 1.0;
+        let theaterAmbientLight = null;
+        const theaterSpotLights = [];
+        const wallSconceLights = [];
+        const wallSconceBulbs = [];
+        const bulbColorOff = new THREE.Color(0x1e293b);
+        const bulbColorOn = new THREE.Color(0xfde68a);
+
+        function setTheaterHouseLights(isOn) {
+            theaterLightsOn = Boolean(isOn);
+        }
 
         window.addEventListener('DOMContentLoaded', function() {
             const roomSelect = document.getElementById('roomId');
@@ -656,8 +904,161 @@
                 opt.innerText = `放映室 ${i}`;
                 roomSelect.appendChild(opt);
             }
+            roomSelect.addEventListener('change', onLobbyRoomChange);
             initLobbyAvatarPreview();
+            renderSeatGrid();
+            fetchRoomSeats();
+            seatPollTimer = setInterval(() => {
+                if (lobbyPreviewActive) fetchRoomSeats();
+            }, 3000);
         });
+
+        function onLobbyRoomChange() {
+            selectedSeatIndex = null;
+            lastSeatSnapshot = null;
+            hideSeatNotice();
+            updateSelectedSeatBadge();
+            fetchRoomSeats();
+        }
+
+        function setSeatRowFilter(filterVal, btnEl) {
+            seatRowFilter = filterVal;
+            document.querySelectorAll('.seat-filter-bar .seat-filter-btn:not(.toggle-empty)').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderSeatGrid();
+        }
+
+        function toggleOnlyEmptySeats() {
+            onlyEmptySeats = !onlyEmptySeats;
+            const btn = document.getElementById('onlyEmptyToggleBtn');
+            if (btn) btn.classList.toggle('active', onlyEmptySeats);
+            renderSeatGrid();
+        }
+
+        function showSeatNotice(msg) {
+            const el = document.getElementById('seatPickerNotice');
+            if (!el) return;
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+
+        function hideSeatNotice() {
+            const el = document.getElementById('seatPickerNotice');
+            if (!el) return;
+            el.style.display = 'none';
+            el.textContent = '';
+        }
+
+        function updateSelectedSeatBadge() {
+            const badge = document.getElementById('seatSelectedBadge');
+            if (!badge) return;
+            if (selectedSeatIndex === null) {
+                badge.textContent = '尚未選擇座位';
+                badge.classList.remove('chosen');
+            } else {
+                const row = Math.floor(selectedSeatIndex / 5);
+                const col = selectedSeatIndex % 5;
+                const label = String.fromCharCode(65 + row) + (col + 1);
+                const rowNames = ['前排', '中排階梯', '後排高視野'];
+                badge.textContent = `已選 ${label}（${rowNames[row]}）`;
+                badge.classList.add('chosen');
+            }
+        }
+
+        function toggleSeatSelection(seatIndex) {
+            if (occupiedSeatMap.has(seatIndex)) return;
+            hideSeatNotice();
+            selectedSeatIndex = (selectedSeatIndex === seatIndex) ? null : seatIndex;
+            updateSelectedSeatBadge();
+            renderSeatGrid();
+        }
+
+        async function fetchRoomSeats() {
+            const roomSelect = document.getElementById('roomId');
+            if (!roomSelect || !roomSelect.value) return;
+            const targetRoom = roomSelect.value;
+            try {
+                const res = await fetch(`/api/rooms/${encodeURIComponent(targetRoom)}/seats`, { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (roomSelect.value !== targetRoom) return;
+
+                const seatsList = data.occupiedSeats || [];
+                const nextSnapshot = `${targetRoom}|${JSON.stringify(seatsList.map(s => [s.seatIndex, s.nickname, s.color]))}`;
+                if (nextSnapshot === lastSeatSnapshot) return;
+                lastSeatSnapshot = nextSnapshot;
+
+                occupiedSeatMap.clear();
+                seatsList.forEach(s => {
+                    occupiedSeatMap.set(s.seatIndex, s);
+                });
+
+                if (selectedSeatIndex !== null && occupiedSeatMap.has(selectedSeatIndex)) {
+                    const taken = occupiedSeatMap.get(selectedSeatIndex);
+                    const label = taken.seatNumber || (String.fromCharCode(65 + Math.floor(selectedSeatIndex / 5)) + ((selectedSeatIndex % 5) + 1));
+                    selectedSeatIndex = null;
+                    updateSelectedSeatBadge();
+                    showSeatNotice(`剛才選擇的座位 ${label} 已被「${taken.nickname}」入座，請重新挑選！`);
+                }
+
+                const maxSeats = data.maxSeats || 15;
+                const left = Math.max(0, maxSeats - occupiedSeatMap.size);
+                const availEl = document.getElementById('seatAvailabilityText');
+                if (availEl) availEl.textContent = `剩餘 ${left} / ${maxSeats} 位`;
+
+                renderSeatGrid();
+            } catch (e) {}
+        }
+
+        function renderSeatGrid() {
+            const container = document.getElementById('seatGridRows');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const rowLabels = ['A 前排', 'B 階梯', 'C 高排'];
+            for (let row = 0; row < 3; row++) {
+                if (seatRowFilter !== 'ALL' && Number(seatRowFilter) !== row) continue;
+
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'seat-row-item';
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'seat-row-label';
+                labelSpan.textContent = rowLabels[row];
+                rowDiv.appendChild(labelSpan);
+
+                for (let col = 0; col < 5; col++) {
+                    const idx = row * 5 + col;
+                    const seatLabel = String.fromCharCode(65 + row) + (col + 1);
+                    const occupant = occupiedSeatMap.get(idx);
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'seat-btn';
+                    btn.textContent = seatLabel;
+
+                    if (occupant) {
+                        btn.classList.add('occupied');
+                        btn.disabled = true;
+                        btn.title = `${seatLabel}（已被 ${occupant.nickname} 選擇）`;
+                        if (onlyEmptySeats) btn.classList.add('filtered-hidden');
+
+                        const dot = document.createElement('span');
+                        dot.className = 'seat-occupant-dot';
+                        dot.style.background = occupant.color || '#64748b';
+                        btn.appendChild(dot);
+                    } else {
+                        btn.title = `點擊選擇座位 ${seatLabel}（再點一次取消）`;
+                        if (selectedSeatIndex === idx) btn.classList.add('selected');
+                        btn.onclick = () => toggleSeatSelection(idx);
+                    }
+
+                    rowDiv.appendChild(btn);
+                }
+
+                container.appendChild(rowDiv);
+            }
+        }
 
         // ====== 大廳 3D 人物預覽 ======
         function initLobbyAvatarPreview() {
@@ -762,6 +1163,9 @@
                     seekBar.value = video.currentTime;
                     timeDisplay.innerText = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
                 }
+                if (video.duration && !isNaN(video.duration) && video.currentTime >= video.duration - 0.25) {
+                    setTheaterHouseLights(true);
+                }
             });
 
             seekBar.addEventListener('input', () => {
@@ -776,13 +1180,23 @@
 
             video.addEventListener('play', () => {
                 playPauseBtn.innerText = '⏸ 暫停';
+                setTheaterHouseLights(false);
                 sendVideoSync('PLAY', video.currentTime);
             });
             video.addEventListener('pause', () => {
                 playPauseBtn.innerText = '▶ 播放';
                 sendVideoSync('PAUSE', video.currentTime);
             });
-            video.addEventListener('seeked', () => sendVideoSync('SEEK', video.currentTime));
+            video.addEventListener('ended', () => {
+                playPauseBtn.innerText = '▶ 播放';
+                setTheaterHouseLights(true);
+            });
+            video.addEventListener('seeked', () => {
+                if (video.duration && !isNaN(video.duration) && video.currentTime >= video.duration - 0.25) {
+                    setTheaterHouseLights(true);
+                }
+                sendVideoSync('SEEK', video.currentTime);
+            });
 
             video.volume = 0.5;
             video.muted = false;
@@ -869,65 +1283,198 @@
             }
 
             scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x090b12);
-            scene.fog = new THREE.Fog(0x090b12, 16, 38);
+            scene.background = new THREE.Color(0x07080d);
+            scene.fog = new THREE.Fog(0x07080d, 18, 42);
 
             camera = new THREE.PerspectiveCamera(50, box.clientWidth / box.clientHeight, 0.1, 100);
-            camera.position.set(0, 4.8, 9.6);
+            camera.position.set(0, 5.4, 10.6);
 
             renderer = new THREE.WebGLRenderer({ antialias: true });
             renderer.setSize(box.clientWidth, box.clientHeight);
-            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             box.appendChild(renderer.domElement);
 
             controls = new THREE.OrbitControls(camera, renderer.domElement);
-            controls.target.set(0, 2.2, -3.2);
-            controls.maxPolarAngle = Math.PI / 2 - 0.05;
+            controls.target.set(0, 2.5, -3.5);
+            controls.maxPolarAngle = Math.PI / 2 - 0.04;
+            controls.minDistance = 2.0;
+            controls.maxDistance = 18.0;
             controls.update();
 
-            scene.add(new THREE.AmbientLight(0x94a3b8, 0.85));
-            const screenLight = new THREE.PointLight(0xa5b4fc, 1.35, 25);
-            screenLight.position.set(0, 4.2, -3.5);
+            // 基礎環境光 + 銀幕反光
+            theaterSpotLights.length = 0;
+            wallSconceLights.length = 0;
+            wallSconceBulbs.length = 0;
+            theaterAmbientLight = new THREE.AmbientLight(0x94a3b8, 0.72);
+            scene.add(theaterAmbientLight);
+            const screenLight = new THREE.PointLight(0xa5b4fc, 1.35, 26);
+            screenLight.position.set(0, 4.4, -3.4);
             scene.add(screenLight);
 
+            // 後牆壁掛式投影／聚光燈（安裝在最後方牆面，照向前方舞台與螢幕）
+            const fixtureMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.3 });
+            const bracketMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+            const lensMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            [-3.8, 3.8].forEach((sx) => {
+                const spot = new THREE.SpotLight(0xfef08a, 1.15, 32, Math.PI / 5, 0.55, 0.8);
+                theaterSpotLights.push(spot);
+                spot.position.set(sx, 6.8, 10.95);
+                spot.target.position.set(sx * 0.9, 3.0, -6.4);
+                scene.add(spot);
+                scene.add(spot.target);
+
+                // 後牆固定底座與支架
+                const plate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.06), bracketMat);
+                plate.position.set(sx, 6.8, 11.37);
+                scene.add(plate);
+
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.36), bracketMat);
+                arm.position.set(sx, 6.8, 11.18);
+                scene.add(arm);
+
+                // 燈體（鏡頭朝向螢幕方向）
+                const fixtureGroup = new THREE.Group();
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.42, 14), fixtureMat);
+                barrel.rotation.x = -Math.PI / 2;
+                const lens = new THREE.Mesh(new THREE.CircleGeometry(0.20, 14), lensMat);
+                lens.position.z = 0.215;
+
+                fixtureGroup.add(barrel, lens);
+                fixtureGroup.position.set(sx, 6.8, 10.95);
+                fixtureGroup.lookAt(sx * 0.9, 3.0, -6.4);
+                scene.add(fixtureGroup);
+            });
+
+            // 主地面（深紅地毯感）
             const floor = new THREE.Mesh(
-                new THREE.PlaneGeometry(24, 24),
-                new THREE.MeshStandardMaterial({ color: 0x161925, roughness: 0.85 })
+                new THREE.PlaneGeometry(17.2, 19.0),
+                new THREE.MeshStandardMaterial({ color: 0x19121a, roughness: 0.9 })
             );
             floor.rotation.x = -Math.PI / 2;
+            floor.position.set(0, 0, 2.0);
             scene.add(floor);
 
-            const stripMat = new THREE.MeshBasicMaterial({ color: 0x6366f1 });
-            [-5.8, 5.8].forEach(ax => {
-                const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 14), stripMat);
-                strip.position.set(ax, 0.01, 2);
+            // 影廳四面牆（單面朝向室內，繞行到牆外時不遮擋視線）
+            const wallMat = new THREE.MeshStandardMaterial({ color: 0x131622, roughness: 0.92 });
+            const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 8.6), wallMat);
+            frontWall.position.set(0, 4.3, -7.2);
+            scene.add(frontWall);
+
+            const backWall = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 8.6), wallMat);
+            backWall.rotation.y = Math.PI;
+            backWall.position.set(0, 4.3, 11.4);
+            scene.add(backWall);
+
+            const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 8.6), wallMat);
+            leftWall.rotation.y = Math.PI / 2;
+            leftWall.position.set(-8.5, 4.3, 2.1);
+            scene.add(leftWall);
+
+            const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(18.6, 8.6), wallMat);
+            rightWall.rotation.y = -Math.PI / 2;
+            rightWall.position.set(8.5, 4.3, 2.1);
+            scene.add(rightWall);
+
+            // 左右側邊走道 LED 導引燈條
+            const aisleStripMat = new THREE.MeshBasicMaterial({ color: 0x6366f1 });
+            [-6.1, 6.1].forEach((ax) => {
+                const strip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.025, 11.6), aisleStripMat);
+                strip.position.set(ax, 0.015, 3.6);
                 scene.add(strip);
             });
 
-            // 3D 大銀幕
+            // 階梯地板：第 2 排 (B: +0.55) 與 第 3 排 (C: +1.10)
+            const tierMat = new THREE.MeshStandardMaterial({ color: 0x1f1621, roughness: 0.85 });
+            const stepLedMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+            const tierB = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.55, 2.7), tierMat);
+            tierB.position.set(0, 0.275, 4.15);
+            scene.add(tierB);
+
+            const ledB = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.04, 0.05), stepLedMat);
+            ledB.position.set(0, 0.54, 2.81);
+            scene.add(ledB);
+
+            const tierC = new THREE.Mesh(new THREE.BoxGeometry(11.0, 1.10, 2.9), tierMat);
+            tierC.position.set(0, 0.55, 6.95);
+            scene.add(tierC);
+
+            const ledC = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.04, 0.05), stepLedMat);
+            ledC.position.set(0, 1.09, 5.51);
+            scene.add(ledC);
+
+            // 右側走道登階小踏板
+            const sideStepB = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 1.4), tierMat);
+            sideStepB.position.set(5.82, 0.14, 4.1);
+            scene.add(sideStepB);
+
+            const sideStepC1 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.38, 1.4), tierMat);
+            sideStepC1.position.set(5.82, 0.19, 6.7);
+            scene.add(sideStepC1);
+
+            const sideStepC2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.76, 1.4), tierMat);
+            sideStepC2.position.set(5.65, 0.38, 6.7);
+            scene.add(sideStepC2);
+
+            // 舞台台階
+            const stageMat = new THREE.MeshStandardMaterial({ color: 0x2a1218, roughness: 0.78 });
+            const stageBase = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.48, 2.6), stageMat);
+            stageBase.position.set(0, 0.24, -5.85);
+            scene.add(stageBase);
+
+            const stageStep = new THREE.Mesh(new THREE.BoxGeometry(11.6, 0.24, 0.65), stageMat);
+            stageStep.position.set(0, 0.12, -4.25);
+            scene.add(stageStep);
+
+            const stageTrim = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.04, 0.06), stepLedMat);
+            stageTrim.position.set(0, 0.48, -4.56);
+            scene.add(stageTrim);
+
+            // 3D 大銀幕（抬高至 y = 4.0）
             const videoEl = document.getElementById('videoPlayer');
             const videoTex = new THREE.VideoTexture(videoEl);
             videoTex.minFilter = THREE.LinearFilter;
             videoTex.magFilter = THREE.LinearFilter;
 
             const frameMesh = new THREE.Mesh(
-                new THREE.BoxGeometry(11.6, 6.4, 0.25),
-                new THREE.MeshStandardMaterial({ color: 0x0f172a })
+                new THREE.BoxGeometry(11.6, 6.3, 0.28),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
             );
-            frameMesh.position.set(0, 3.6, -6.5);
+            frameMesh.position.set(0, 4.0, -6.55);
             scene.add(frameMesh);
 
             const screenMesh = new THREE.Mesh(
-                new THREE.PlaneGeometry(11.0, 6.0),
+                new THREE.PlaneGeometry(11.0, 5.9),
                 new THREE.MeshBasicMaterial({ map: videoTex })
             );
-            screenMesh.position.set(0, 3.6, -6.36);
+            screenMesh.position.set(0, 4.0, -6.40);
             scene.add(screenMesh);
 
-            // 3 排 × 5 張戲院座椅
+            // 螢幕兩側紅絨布幕 & 頂部舞台布簾
+            createTheaterCurtains();
+
+            // 左右牆壁高處壁掛式環繞音響（前、中、後共 3 對）
+            [-4.2, 0.8, 5.6].forEach((sz) => {
+                createWallSpeaker(-8.46, 5.0, sz, 1);
+                createWallSpeaker(8.46, 5.0, sz, -1);
+            });
+
+            // 左右牆壁壁燈（右前側壁燈稍微往後挪，避開前門）
+            [-2.5, 2.2, 6.8].forEach((wz) => {
+                createWallSconce(-8.42, 3.3, wz, 1);
+            });
+            [-0.5, 2.2, 6.8].forEach((wz) => {
+                createWallSconce(8.42, 3.3, wz, -1);
+            });
+
+            // 右前側出入口門框與指示牌
+            createEntranceDoor(8.42, 0, -3.2);
+
+            // 3 排 × 5 張戲院座椅（依排數加上階梯高度 row * 0.55）
             const seatMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 });
             const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
             for (let row = 0; row < 3; row++) {
+                const rowY = row * 0.55;
                 for (let col = 0; col < 5; col++) {
                     const x = (col - 2) * 2.2;
                     const z = 1.5 + row * 2.6;
@@ -945,7 +1492,7 @@
                     seatPlate.position.set(0, 1.25, 0.54);
 
                     chair.add(cushion, back, leg, seatPlate);
-                    chair.position.set(x, 0, z);
+                    chair.position.set(x, rowY, z);
                     scene.add(chair);
                 }
             }
@@ -954,6 +1501,143 @@
             threeInitialized = true;
             window.addEventListener('resize', resize3DCinema);
             animate3D();
+        }
+
+        function createTheaterCurtains() {
+            const curtainMat = new THREE.MeshStandardMaterial({
+                color: 0x8b1111,
+                roughness: 0.85,
+                metalness: 0.05
+            });
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xd97706,
+                roughness: 0.35,
+                metalness: 0.65
+            });
+
+            [-1, 1].forEach((side) => {
+                const group = new THREE.Group();
+                for (let i = 0; i < 6; i++) {
+                    const fold = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.24, 0.28, 6.8, 12),
+                        curtainMat
+                    );
+                    fold.position.set(side * (5.85 + i * 0.34), 3.88, -6.32 + (i % 2) * 0.08);
+                    group.add(fold);
+                }
+                scene.add(group);
+            });
+
+            const valance = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.72, 0.45), curtainMat);
+            valance.position.set(0, 7.35, -6.28);
+            scene.add(valance);
+
+            const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.08, 0.48), goldMat);
+            goldTrim.position.set(0, 6.98, -6.28);
+            scene.add(goldTrim);
+        }
+
+        function createWallSpeaker(wallX, y, z, inwardDir) {
+            const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
+            const driverMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.4 });
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 });
+            const bracketMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+
+            // 壁掛底座與支架臂
+            const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.26), bracketMat);
+            plate.position.set(wallX, y, z);
+            scene.add(plate);
+
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.1), bracketMat);
+            arm.position.set(wallX + inwardDir * 0.16, y, z);
+            scene.add(arm);
+
+            // 懸掛音響主體（朝向座位區微微向下傾角）
+            const speaker = new THREE.Group();
+            const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.92, 0.44), cabinetMat);
+            speaker.add(cabinet);
+
+            [-0.17, 0.22].forEach((cy, idx) => {
+                const r = idx === 0 ? 0.18 : 0.10;
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.024, 10, 22), ringMat);
+                ring.position.set(0, cy, 0.223);
+                const cone = new THREE.Mesh(new THREE.CircleGeometry(r - 0.015, 22), driverMat);
+                cone.position.set(0, cy, 0.226);
+                speaker.add(ring, cone);
+            });
+
+            speaker.position.set(wallX + inwardDir * 0.38, y - 0.04, z);
+            speaker.lookAt(0, 1.2, z + 0.8);
+            scene.add(speaker);
+        }
+
+        function createWallSconce(x, y, z, inwardDir) {
+            const group = new THREE.Group();
+            const brassMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.7, roughness: 0.3 });
+            const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+            wallSconceBulbs.push(bulbMat);
+
+            const backplate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.28), brassMat);
+            const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.08, 0.32, 12, 1, true), brassMat);
+            shade.position.set(inwardDir * 0.16, 0.05, 0);
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), bulbMat);
+            bulb.position.set(inwardDir * 0.16, 0.15, 0);
+
+            group.add(backplate, shade, bulb);
+            group.position.set(x, y, z);
+            scene.add(group);
+
+            if (Math.abs(z - 2.2) < 0.2) {
+                const wallLight = new THREE.PointLight(0xfbbf24, 0.65, 10);
+                wallLight.position.set(x + inwardDir * 0.6, y + 0.3, z);
+                scene.add(wallLight);
+                wallSconceLights.push(wallLight);
+            }
+        }
+
+        function createEntranceDoor(x, y, z) {
+            const doorGroup = new THREE.Group();
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.5 });
+            const doorLeafMat = new THREE.MeshStandardMaterial({ color: 0x451a1a, roughness: 0.75 });
+
+            const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.8, 0.18), frameMat);
+            pillarL.position.set(0, 1.4, -0.85);
+            const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.8, 0.18), frameMat);
+            pillarR.position.set(0, 1.4, 0.85);
+            const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 1.9), frameMat);
+            lintel.position.set(0, 2.85, 0);
+
+            const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.7, 1.54), doorLeafMat);
+            doorLeaf.position.set(0.04, 1.35, 0);
+
+            const signCanvas = document.createElement('canvas');
+            signCanvas.width = 256; signCanvas.height = 80;
+            const ctx = signCanvas.getContext('2d');
+            ctx.fillStyle = '#064e3b';
+            ctx.fillRect(0, 0, 256, 80);
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(4, 4, 248, 72);
+            ctx.fillStyle = '#ecfdf5';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('入口 / 出口 EXIT', 128, 42);
+
+            const signTex = new THREE.CanvasTexture(signCanvas);
+            const signMesh = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.45, 0.45),
+                new THREE.MeshBasicMaterial({ map: signTex })
+            );
+            signMesh.rotation.y = -Math.PI / 2;
+            signMesh.position.set(-0.12, 3.25, 0);
+
+            const exitGlow = new THREE.PointLight(0x10b981, 0.55, 5);
+            exitGlow.position.set(-0.5, 3.1, 0);
+
+            doorGroup.add(pillarL, pillarR, lintel, doorLeaf, signMesh, exitGlow);
+            doorGroup.position.set(x, y, z);
+            scene.add(doorGroup);
         }
 
         function resize3DCinema() {
@@ -967,8 +1651,8 @@
 
         function reset3DCamera() {
             if (!threeInitialized) return;
-            camera.position.set(0, 4.8, 9.6);
-            controls.target.set(0, 2.2, -3.2);
+            camera.position.set(0, 5.4, 10.6);
+            controls.target.set(0, 2.5, -3.5);
             controls.update();
         }
 
@@ -1062,11 +1746,12 @@
             const label = createNicknameSprite(data.nickname || '觀眾');
             group.add(torso, head, eyeL, eyeR, leftArm, rightArm, leftLeg, rightLeg, label);
 
-            const targetPos = new THREE.Vector3(data.x, 0, data.z);
+            const seatY = typeof data.y === 'number' ? data.y : 0;
+            const targetPos = new THREE.Vector3(data.x, seatY, data.z);
             if (animateWalkIn) {
-                group.position.set(6.5, 0, 8.8);
+                group.position.set(7.4, 0, -3.2);
             } else {
-                group.position.copy(targetPos);
+                group.position.set(targetPos.x, seatY + 0.05, targetPos.z);
             }
 
             scene.add(group);
@@ -1098,40 +1783,56 @@
             const dt = clock.getDelta();
             const t = clock.elapsedTime;
 
+            const targetLightLevel = theaterLightsOn ? 1.0 : 0.0;
+            houseLightLevel += (targetLightLevel - houseLightLevel) * Math.min(1, dt * 4.0);
+            wallSconceBulbs.forEach((mat) => {
+                mat.color.copy(bulbColorOff).lerp(bulbColorOn, houseLightLevel);
+            });
+            wallSconceLights.forEach((light) => {
+                light.intensity = 0.65 * houseLightLevel;
+            });
+            if (theaterAmbientLight) {
+                theaterAmbientLight.intensity = 0.36 + 0.36 * houseLightLevel;
+            }
+            theaterSpotLights.forEach((spot) => {
+                spot.intensity = 0.25 + 0.90 * houseLightLevel;
+            });
+
             avatarMap.forEach((av) => {
+                const seatBaseY = av.targetPos.y + 0.05;
                 if (av.state === 'WALKING') {
                     const dir = new THREE.Vector3().subVectors(av.targetPos, av.group.position);
                     const dist = dir.length();
                     if (dist > 0.12) {
                         dir.normalize();
                         av.group.position.addScaledVector(dir, dt * 3.6);
-                        av.group.lookAt(av.targetPos.x, 0, av.targetPos.z);
+                        av.group.lookAt(av.targetPos.x, av.group.position.y, av.targetPos.z);
                         av.leftLeg.rotation.x = Math.sin(t * 10) * 0.5;
                         av.rightLeg.rotation.x = -Math.sin(t * 10) * 0.5;
                         av.leftArm.rotation.x = -Math.sin(t * 10) * 0.5;
                         av.rightArm.rotation.x = Math.sin(t * 10) * 0.5;
                     } else {
-                        av.group.position.copy(av.targetPos);
-                        av.group.lookAt(0, 0, -6.5);
+                        av.group.position.set(av.targetPos.x, seatBaseY, av.targetPos.z);
+                        av.group.lookAt(0, seatBaseY, -6.5);
                         av.state = 'SITTING';
                     }
                 } else {
-                    av.group.lookAt(0, 0, -6.5);
+                    av.group.lookAt(0, seatBaseY, -6.5);
                     av.leftLeg.rotation.x = -Math.PI / 2.1;
                     av.rightLeg.rotation.x = -Math.PI / 2.1;
 
                     if (av.action === 'WAVE' && av.actionTimer > 0) {
                         av.actionTimer -= dt;
                         av.rightArm.rotation.z = 2.4 + Math.sin(t * 14) * 0.45;
-                        av.group.position.y = 0.05;
+                        av.group.position.y = seatBaseY;
                     } else if (av.action === 'JUMP' && av.actionTimer > 0) {
                         av.actionTimer -= dt;
-                        av.group.position.y = 0.05 + Math.abs(Math.sin(t * 9)) * 0.7;
+                        av.group.position.y = seatBaseY + Math.abs(Math.sin(t * 9)) * 0.7;
                         av.leftArm.rotation.z = -2.3;
                         av.rightArm.rotation.z = 2.3;
                     } else {
                         av.action = 'SIT';
-                        av.group.position.y = 0.05;
+                        av.group.position.y = seatBaseY;
                         av.leftArm.rotation.set(0, 0, 0);
                         av.rightArm.rotation.set(0, 0, 0);
                     }
@@ -1159,6 +1860,12 @@
                 return;
             }
 
+            if (selectedSeatIndex === null) {
+                if (!confirm("您尚未選擇座位，請問是否需要自動選位？")) {
+                    return;
+                }
+            }
+
             const joinBtn = document.getElementById('joinBtn');
             joinBtn.disabled = true;
             manualLeave = false;
@@ -1168,7 +1875,11 @@
             ws = new WebSocket(`${wsProtocol}//${host}/ws/room`);
 
             ws.onopen = function() {
-                ws.send(JSON.stringify({ action: "JOIN", roomId: roomId, user: user, color: color }));
+                const joinPayload = { action: "JOIN", roomId: roomId, user: user, color: color };
+                if (selectedSeatIndex !== null) {
+                    joinPayload.seatIndex = selectedSeatIndex;
+                }
+                ws.send(JSON.stringify(joinPayload));
             };
 
             ws.onmessage = function(event) {
@@ -1176,13 +1887,16 @@
                 if (data.type === 'JOIN_ERROR') {
                     manualLeave = true;
                     joinBtn.disabled = false;
-                    joinBtn.innerText = "進入房間";
+                    joinBtn.innerText = "進入放映室";
                     if (ws) {
                         ws.onclose = null;
                         ws.onerror = null;
                         try { ws.close(); } catch (e) {}
                         ws = null;
                     }
+                    selectedSeatIndex = null;
+                    updateSelectedSeatBadge();
+                    fetchRoomSeats();
                     alert(data.message || "已經使用過暱稱！");
                     document.getElementById('userName').focus();
                     return;
@@ -1210,7 +1924,7 @@
                     clearAllAvatars();
 
                     joinBtn.disabled = false;
-                    joinBtn.innerText = "進入房間";
+                    joinBtn.innerText = "進入放映室";
 
                     mySessionId = data.mySessionId;
                     data.avatars.forEach(av => spawnAvatar(av, false));
@@ -1245,7 +1959,7 @@
                 if (document.getElementById('lobbyView').style.display !== 'none') {
                     alert("無法連線到放映室伺服器，請確認後端是否正常運作。");
                     joinBtn.disabled = false;
-                    joinBtn.innerText = "進入房間";
+                    joinBtn.innerText = "進入放映室";
                 } else {
                     appendLog("系統", "WebSocket 連線發生錯誤", "SYSTEM");
                 }
@@ -1254,7 +1968,7 @@
             ws.onclose = function() {
                 if (document.getElementById('lobbyView').style.display !== 'none') {
                     joinBtn.disabled = false;
-                    joinBtn.innerText = "進入房間";
+                    joinBtn.innerText = "進入放映室";
                     return;
                 }
                 document.getElementById('statusText').innerText = "連線已中斷 (0 人)";
@@ -1283,12 +1997,19 @@
             }
             const video = document.getElementById('videoPlayer');
             video.pause();
+            setTheaterHouseLights(true);
+            houseLightLevel = 1.0;
             clearAllAvatars();
             mySessionId = null;
 
             document.getElementById('theaterView').style.display = 'none';
             document.getElementById('lobbyView').style.display = 'flex';
             lobbyPreviewActive = true;
+            lastSeatSnapshot = null;
+            selectedSeatIndex = null;
+            hideSeatNotice();
+            updateSelectedSeatBadge();
+            fetchRoomSeats();
         }
 
         function updateUserDropdown(users) {
@@ -1304,7 +2025,7 @@
 
         function sendMsg() {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
-                alert("連線已中斷，請重新進入房間！");
+                alert("連線已中斷，請重新進入放映室！");
                 return;
             }
             const input = document.getElementById('msgInput');
@@ -1348,6 +2069,27 @@
         }
         window.addEventListener('beforeunload', closeWsOnExit);
         window.addEventListener('pagehide', closeWsOnExit);
+    </script>
+    <script id="bfcache-reset-guard">
+        // 避免按「上一頁 (<-)」再按「下一頁 (->)」時，因瀏覽器 bfcache 還原而停在已斷線的舊房間畫面
+        window.addEventListener('pagehide', function () {
+            try {
+                if (typeof stompClient !== 'undefined' && stompClient) {
+                    if (typeof stompClient.deactivate === 'function') {
+                        stompClient.deactivate();
+                    } else if (typeof stompClient.disconnect === 'function' && stompClient.connected) {
+                        stompClient.disconnect();
+                    }
+                }
+            } catch (e) {}
+        });
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                document.body.style.visibility = 'hidden';
+                window.location.reload();
+            }
+        });
     </script>
 </body>
 </html>
