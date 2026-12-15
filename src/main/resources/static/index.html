@@ -285,6 +285,59 @@
             box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
         }
 
+        .volume-control {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .volume-popover {
+            position: absolute;
+            bottom: calc(100% + 10px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 48px;
+            padding: 10px 8px;
+            background: rgba(24, 26, 36, 0.96);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            z-index: 999;
+            backdrop-filter: blur(8px);
+        }
+
+        .volume-popover.open {
+            display: flex;
+        }
+
+        .volume-text {
+            font-size: 12px;
+            font-weight: 600;
+            color: #e2e8f0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .volume-slider-wrap {
+            width: 28px;
+            height: 104px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #volumeBar {
+            width: 96px;
+            height: 22px;
+            transform: rotate(-90deg);
+            accent-color: #e50914;
+            cursor: pointer;
+            margin: 0;
+        }
+
         .btn-ctrl {
             background: #2b3042;
             color: #ffffff;
@@ -525,7 +578,15 @@
                     <button class="btn-ctrl" id="playPauseBtn" onclick="togglePlayPause()">▶ 播放</button>
                     <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0">
                     <span class="time-display" id="timeDisplay">00:00 / 00:00</span>
-                    <button class="btn-ctrl" id="muteBtn" onclick="toggleMute()">🔊</button>
+                    <div class="volume-control" id="volumeControl">
+                        <button class="btn-ctrl" id="muteBtn" onclick="toggleVolumePopup(event)">🔊</button>
+                        <div class="volume-popover" id="volumePopover" onclick="event.stopPropagation()">
+                            <span class="volume-text" id="volumeText">50%</span>
+                            <div class="volume-slider-wrap">
+                                <input type="range" id="volumeBar" min="0" max="1" step="0.01" value="0.5" oninput="onVolumeChange(this.value)">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 3D 虛擬放映廳（影片直接在大銀幕播放） -->
@@ -723,6 +784,11 @@
             });
             video.addEventListener('seeked', () => sendVideoSync('SEEK', video.currentTime));
 
+            video.volume = 0.5;
+            video.muted = false;
+            video.addEventListener('volumechange', updateVolumeUI);
+            updateVolumeUI();
+
             playerInitialized = true;
         }
 
@@ -732,10 +798,56 @@
             else video.pause();
         }
 
-        function toggleMute() {
+        function toggleVolumePopup(event) {
+            if (event) event.stopPropagation();
             const video = document.getElementById('videoPlayer');
-            video.muted = !video.muted;
-            document.getElementById('muteBtn').innerText = video.muted ? '🔇' : '🔊';
+            const popover = document.getElementById('volumePopover');
+            if (!video || !popover) return;
+
+            const isOpen = popover.classList.contains('open');
+            const isMuted = video.muted || video.volume === 0;
+
+            if (isMuted) {
+                video.muted = false;
+                video.volume = 0.5;
+                popover.classList.add('open');
+                updateVolumeUI();
+            } else if (!isOpen) {
+                popover.classList.add('open');
+            } else {
+                video.muted = true;
+                updateVolumeUI();
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const control = document.getElementById('volumeControl');
+            const popover = document.getElementById('volumePopover');
+            if (popover && control && !control.contains(e.target)) {
+                popover.classList.remove('open');
+            }
+        });
+
+        function updateVolumeUI() {
+            const video = document.getElementById('videoPlayer');
+            const volumeBar = document.getElementById('volumeBar');
+            const volumeText = document.getElementById('volumeText');
+            const muteBtn = document.getElementById('muteBtn');
+            if (!video || !volumeBar || !volumeText || !muteBtn) return;
+
+            const isMuted = video.muted || video.volume === 0;
+            const effectiveVol = isMuted ? 0 : video.volume;
+            volumeBar.value = effectiveVol;
+            volumeText.innerText = `${Math.round(effectiveVol * 100)}%`;
+            muteBtn.innerText = isMuted ? '🔇' : '🔊';
+        }
+
+        function onVolumeChange(val) {
+            const video = document.getElementById('videoPlayer');
+            const vol = Math.max(0, Math.min(1, parseFloat(val)));
+            video.volume = vol;
+            video.muted = (vol === 0);
+            updateVolumeUI();
         }
 
         function sendVideoSync(syncAction, time) {
@@ -828,7 +940,11 @@
                     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.45, 0.4), baseMat);
                     leg.position.y = 0.22;
 
-                    chair.add(cushion, back, leg);
+                    const seatLabel = String.fromCharCode(65 + row) + (col + 1);
+                    const seatPlate = createSeatLabelMesh(seatLabel);
+                    seatPlate.position.set(0, 1.25, 0.54);
+
+                    chair.add(cushion, back, leg, seatPlate);
                     chair.position.set(x, 0, z);
                     scene.add(chair);
                 }
@@ -854,6 +970,28 @@
             camera.position.set(0, 4.8, 9.6);
             controls.target.set(0, 2.2, -3.2);
             controls.update();
+        }
+
+        function createSeatLabelMesh(seatLabel) {
+            const c = document.createElement('canvas');
+            c.width = 128; c.height = 64;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(4, 4, 120, 56);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(4, 4, 120, 56);
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'bold 34px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(seatLabel, 64, 34);
+
+            const tex = new THREE.CanvasTexture(c);
+            return new THREE.Mesh(
+                new THREE.PlaneGeometry(0.56, 0.28),
+                new THREE.MeshBasicMaterial({ map: tex })
+            );
         }
 
         function createNicknameSprite(name) {
@@ -1050,7 +1188,8 @@
                     return;
                 }
                 if (data.type === 'PRESENCE') {
-                    document.getElementById('statusText').innerText = `在線: ${data.onlineCount} 人`;
+                    const maxCap = data.maxCapacity || 15;
+                    document.getElementById('statusText').innerText = `在線: ${data.onlineCount} / ${maxCap} 人`;
                     updateUserDropdown(data.users);
                 } else if (data.type === 'SYSTEM') {
                     appendLog(data.sender, data.content, 'SYSTEM');
@@ -1076,6 +1215,10 @@
                     mySessionId = data.mySessionId;
                     data.avatars.forEach(av => spawnAvatar(av, false));
                 } else if (data.type === 'AVATAR_JOIN') {
+                    if (data.avatar && data.avatar.sessionId === mySessionId && data.avatar.seatNumber) {
+                        document.getElementById('currentRoomTag').innerText =
+                            `放映室 ${currentRoomId} ｜ ${currentUser}（座位 ${data.avatar.seatNumber}）`;
+                    }
                     spawnAvatar(data.avatar, true);
                 } else if (data.type === 'AVATAR_LEAVE') {
                     removeAvatar(data.sessionId);

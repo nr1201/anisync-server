@@ -6,6 +6,7 @@ public class AvatarState {
     private String nickname;
     private String color;
     private int seatIndex;
+    private String seatNumber;
     private double x;
     private double y;
     private double z;
@@ -14,12 +15,13 @@ public class AvatarState {
     public AvatarState() {}
 
     public AvatarState(String sessionId, String roomId, String nickname, String color,
-                       int seatIndex, double x, double y, double z) {
+                       int seatIndex, String seatNumber, double x, double y, double z) {
         this.sessionId = sessionId;
         this.roomId = roomId;
         this.nickname = nickname;
         this.color = color;
         this.seatIndex = seatIndex;
+        this.seatNumber = seatNumber;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -40,6 +42,9 @@ public class AvatarState {
 
     public int getSeatIndex() { return seatIndex; }
     public void setSeatIndex(int seatIndex) { this.seatIndex = seatIndex; }
+
+    public String getSeatNumber() { return seatNumber; }
+    public void setSeatNumber(String seatNumber) { this.seatNumber = seatNumber; }
 
     public double getX() { return x; }
     public void setX(double x) { this.x = x; }

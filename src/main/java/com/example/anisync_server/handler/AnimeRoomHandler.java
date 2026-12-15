@@ -38,19 +38,31 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                 String user = json.get("user").getAsString().trim();
                 String color = json.has("color") ? json.get("color").getAsString() : "#4ecdc4";
 
-                if (!roomManager.tryRegisterUser(roomId, user, session)) {
-                    JsonObject errMsg = new JsonObject();
-                    errMsg.addProperty("type", "JOIN_ERROR");
-                    errMsg.addProperty("message", "已經使用過暱稱「" + user + "」，請更換其他暱稱！");
-                    if (session.isOpen()) {
-                        session.sendMessage(new TextMessage(errMsg.toString()));
-                        session.close(CloseStatus.POLICY_VIOLATION);
-                    }
+                RoomManager.JoinResult result = roomManager.tryRegisterUser(
+                        roomId, user, session, CinemaAvatarService.MAX_SEATS
+                );
+
+                if (result == RoomManager.JoinResult.DUPLICATE_USERNAME) {
+                    sendJoinErrorAndClose(session, "已經使用過暱稱「" + user + "」，請更換其他暱稱！");
+                    return;
+                }
+                if (result == RoomManager.JoinResult.ROOM_FULL) {
+                    sendJoinErrorAndClose(session, "放映室 " + roomId + " 已滿座（上限 " + CinemaAvatarService.MAX_SEATS + " 人），請選擇其他放映室！");
                     return;
                 }
 
-                // 1. 先取得房間內「原本就已經在的 3D 人物」並傳給剛進來的人
+                // 1. 先取得房間內「原本就已經在的 3D 人物」
                 Collection<AvatarState> existingAvatars = avatarService.getRoomAvatars(roomId);
+
+                // 2. 幫剛進來的人分配 3D 座位
+                AvatarState myAvatar = avatarService.joinRoom(roomId, session.getId(), user, color);
+                if (myAvatar == null) {
+                    roomManager.unregisterSession(session);
+                    sendJoinErrorAndClose(session, "放映室 " + roomId + " 已滿座（上限 " + CinemaAvatarService.MAX_SEATS + " 人），請選擇其他放映室！");
+                    return;
+                }
+
+                // 3. 傳送現有座位人物給剛進來的人
                 JsonObject initAvatarsMsg = new JsonObject();
                 initAvatarsMsg.addProperty("type", "ROOM_AVATARS");
                 initAvatarsMsg.addProperty("mySessionId", session.getId());
@@ -59,18 +71,17 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                     session.sendMessage(new TextMessage(initAvatarsMsg.toString()));
                 }
 
-                // 2. 幫剛進來的人分配 3D 座位，並廣播「新人物進場」給全房間（含自己）
-                AvatarState myAvatar = avatarService.joinRoom(roomId, session.getId(), user, color);
+                // 4. 廣播「新人物進場」給全房間（含自己）
                 JsonObject joinAvatarMsg = new JsonObject();
                 joinAvatarMsg.addProperty("type", "AVATAR_JOIN");
                 joinAvatarMsg.add("avatar", gson.toJsonTree(myAvatar));
                 roomManager.broadcastToRoom(roomId, joinAvatarMsg.toString());
 
-                // 3. 保留原本的系統通知與在線名單廣播
+                // 5. 系統通知與在線名單廣播
                 JsonObject res = new JsonObject();
                 res.addProperty("type", "SYSTEM");
                 res.addProperty("sender", "系統");
-                res.addProperty("content", user + " 加入了放映室！");
+                res.addProperty("content", user + " 加入了放映室！（座位 " + myAvatar.getSeatNumber() + "）");
                 roomManager.broadcastToRoom(roomId, res.toString());
 
                 broadcastUserList(roomId);
@@ -110,12 +121,23 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
         }
     }
 
+    private void sendJoinErrorAndClose(WebSocketSession session, String errorMsg) throws Exception {
+        JsonObject errMsg = new JsonObject();
+        errMsg.addProperty("type", "JOIN_ERROR");
+        errMsg.addProperty("message", errorMsg);
+        if (session.isOpen()) {
+            session.sendMessage(new TextMessage(errMsg.toString()));
+            session.close(CloseStatus.POLICY_VIOLATION);
+        }
+    }
+
     private void broadcastUserList(String roomId) {
         List<String> userList = roomManager.getUserList(roomId);
 
         JsonObject statusMsg = new JsonObject();
         statusMsg.addProperty("type", "PRESENCE");
         statusMsg.addProperty("onlineCount", userList.size());
+        statusMsg.addProperty("maxCapacity", CinemaAvatarService.MAX_SEATS);
         statusMsg.add("users", gson.toJsonTree(userList));
 
         roomManager.broadcastToRoom(roomId, statusMsg.toString());

@@ -10,60 +10,67 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class RoomManager {
+
+    public enum JoinResult {
+        SUCCESS,
+        DUPLICATE_USERNAME,
+        ROOM_FULL
+    }
+
     // 房間連線管理：RoomId -> Set<WebSocketSession>
     private final Map<String, Set<WebSocketSession>> roomSessions = new ConcurrentHashMap<>();
 
     // 使用者名稱對照：RoomId -> Map<SessionId, UserName>
     private final Map<String, Map<String, String>> roomUsers = new ConcurrentHashMap<>();
 
-    // 嘗試加入房間：若房間內已有同名且在線的使用者則回傳 false（不踢原本的人）
-    public synchronized boolean tryRegisterUser(String roomId, String username, WebSocketSession session) {
+    // 嘗試加入房間：檢查斷線殘留、暱稱重複與人數上限
+    public synchronized JoinResult tryRegisterUser(String roomId, String username, WebSocketSession session, int maxCapacity) {
         Set<WebSocketSession> sessions = roomSessions.computeIfAbsent(roomId, k -> ConcurrentHashMap.newKeySet());
         Map<String, String> users = roomUsers.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
 
+        // 1. 先清理已關閉的殘留連線，避免佔用名額
         Iterator<Map.Entry<String, String>> it = users.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<String, String> entry = it.next();
-            if (entry.getValue().equals(username)) {
-                String existingId = entry.getKey();
-                WebSocketSession existingSession = null;
-                for (WebSocketSession s : sessions) {
-                    if (s.getId().equals(existingId)) {
-                        existingSession = s;
-                        break;
-                    }
+            String existingId = entry.getKey();
+            WebSocketSession existingSession = null;
+            for (WebSocketSession s : sessions) {
+                if (s.getId().equals(existingId)) {
+                    existingSession = s;
+                    break;
                 }
-                if (existingSession != null && existingSession.isOpen()) {
-                    return false; // 該暱稱正在房間內使用中
-                } else {
-                    // 若舊連線其實早已關閉，順手清掉殘留紀錄
-                    it.remove();
-                    if (existingSession != null) {
-                        sessions.remove(existingSession);
-                    }
+            }
+            if (existingSession == null || !existingSession.isOpen()) {
+                it.remove();
+                if (existingSession != null) {
+                    sessions.remove(existingSession);
                 }
+            } else if (entry.getValue().equals(username)) {
+                return JoinResult.DUPLICATE_USERNAME;
             }
         }
 
-        // 保存新 Session 與 User
+        // 2. 檢查是否已達該房間座位數上限
+        if (users.size() >= maxCapacity) {
+            return JoinResult.ROOM_FULL;
+        }
+
+        // 3. 保存新 Session 與 User
         sessions.add(session);
         users.put(session.getId(), username);
 
-        // 綁定屬性到 Session，斷線時好查詢
         session.getAttributes().put("roomId", roomId);
         session.getAttributes().put("userName", username);
 
-        System.out.printf("[Java Concurrency] 使用者 [%s] 加入房間 [%s]%n", username, roomId);
-        return true;
+        System.out.printf("[Java Concurrency] 使用者 [%s] 加入房間 [%s] (%d/%d)%n", username, roomId, users.size(), maxCapacity);
+        return JoinResult.SUCCESS;
     }
 
-    // 取得指定房間在線人數
     public int getOnlineCount(String roomId) {
         Map<String, String> users = roomUsers.get(roomId);
         return (users != null) ? users.size() : 0;
     }
 
-    // 取得指定房間所有在線使用者名單 (List)
     public List<String> getUserList(String roomId) {
         Map<String, String> users = roomUsers.get(roomId);
         if (users != null) {
@@ -72,7 +79,6 @@ public class RoomManager {
         return Collections.emptyList();
     }
 
-    // 使用者退出
     public String unregisterSession(WebSocketSession session) {
         String roomId = (String) session.getAttributes().get("roomId");
         String username = (String) session.getAttributes().get("userName");
@@ -98,7 +104,6 @@ public class RoomManager {
         return roomId;
     }
 
-    // 廣播給房間所有人
     public void broadcastToRoom(String roomId, String payload) {
         Set<WebSocketSession> sessions = roomSessions.get(roomId);
         if (sessions != null) {

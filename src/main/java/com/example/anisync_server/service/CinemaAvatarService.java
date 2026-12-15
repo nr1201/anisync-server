@@ -10,8 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CinemaAvatarService {
 
     private final Map<String, Map<String, AvatarState>> roomAvatars = new ConcurrentHashMap<>();
-    private static final int COLS = 5;
-    private static final int MAX_SEATS = 15;
+    public static final int ROWS = 3;
+    public static final int COLS = 5;
+    public static final int MAX_SEATS = ROWS * COLS;
 
     public synchronized AvatarState joinRoom(String roomId, String sessionId, String nickname, String color) {
         Map<String, AvatarState> avatars = roomAvatars.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
@@ -26,17 +27,18 @@ public class CinemaAvatarService {
             seatIndex++;
         }
         if (seatIndex >= MAX_SEATS) {
-            seatIndex = avatars.size() % MAX_SEATS;
+            return null;
         }
 
         int row = seatIndex / COLS;
         int col = seatIndex % COLS;
+        String seatNumber = String.valueOf((char) ('A' + row)) + (col + 1);
         double x = (col - 2) * 2.2;
         double y = 0.0;
         double z = 1.5 + row * 2.6;
 
         String safeColor = (color != null && !color.trim().isEmpty()) ? color : "#4ecdc4";
-        AvatarState avatar = new AvatarState(sessionId, roomId, nickname, safeColor, seatIndex, x, y, z);
+        AvatarState avatar = new AvatarState(sessionId, roomId, nickname, safeColor, seatIndex, seatNumber, x, y, z);
         avatars.put(sessionId, avatar);
         return avatar;
     }
