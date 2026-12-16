@@ -47,6 +47,14 @@ public class CinemaAvatarService {
 
     public synchronized SeatJoinResult joinRoomWithSeat(
             String roomId, String sessionId, String nickname, String color, Integer preferredSeatIndex) {
+        return joinRoomWithSeat(roomId, sessionId, nickname, color,
+                "long", "#334155", "short", "#1e1b18", preferredSeatIndex);
+    }
+
+    public synchronized SeatJoinResult joinRoomWithSeat(
+            String roomId, String sessionId, String nickname, String color,
+            String pantsStyle, String pantsColor, String hairStyle, String hairColor,
+            Integer preferredSeatIndex) {
         Map<String, AvatarState> avatars = roomAvatars.computeIfAbsent(roomId, k -> new ConcurrentHashMap<>());
 
         Set<Integer> occupiedSeats = new HashSet<>();
@@ -85,7 +93,16 @@ public class CinemaAvatarService {
         double z = 1.5 + row * 2.6;
 
         String safeColor = (color != null && !color.trim().isEmpty()) ? color : "#4ecdc4";
-        AvatarState avatar = new AvatarState(sessionId, roomId, nickname, safeColor, seatIndex, seatNumber, x, y, z);
+        String safePantsStyle = (pantsStyle != null && !pantsStyle.trim().isEmpty()) ? pantsStyle : "long";
+        String safePantsColor = (pantsColor != null && !pantsColor.trim().isEmpty()) ? pantsColor : "#334155";
+        String safeHairStyle = (hairStyle != null && !hairStyle.trim().isEmpty()) ? hairStyle : "short";
+        String safeHairColor = (hairColor != null && !hairColor.trim().isEmpty()) ? hairColor : "#1e1b18";
+
+        AvatarState avatar = new AvatarState(
+                sessionId, roomId, nickname, safeColor,
+                safePantsStyle, safePantsColor, safeHairStyle, safeHairColor,
+                seatIndex, seatNumber, x, y, z
+        );
         avatars.put(sessionId, avatar);
         return new SeatJoinResult(SeatJoinResult.Status.SUCCESS, avatar);
     }

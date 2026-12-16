@@ -707,6 +707,112 @@
             .stage-curtain { width: 10vw; min-width: 24px; }
         }
     </style>
+    <style>
+        .avatar-preview-section {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 14px !important;
+            padding: 10px 14px !important;
+        }
+        #lobbyAvatarCanvas {
+            width: 120px !important;
+            height: 128px !important;
+            flex-shrink: 0;
+        }
+        .avatar-custom-panel {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .avatar-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+        .avatar-tab-btn {
+            padding: 5px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: rgba(15, 23, 42, 0.85);
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .avatar-tab-btn.active {
+            background: #eab308;
+            color: #0f172a;
+            border-color: #facc15;
+            font-weight: 700;
+        }
+        .avatar-tab-pane {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .avatar-tab-pane.active {
+            display: flex;
+        }
+        .style-carousel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 4px 6px;
+        }
+        .carousel-arrow {
+            width: 28px;
+            height: 26px;
+            border: none;
+            border-radius: 6px;
+            background: #1e293b;
+            color: #facc15;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .carousel-arrow:hover {
+            background: #334155;
+        }
+        .carousel-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #f8fafc;
+        }
+        .preset-swatch-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .preset-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s;
+            padding: 0;
+        }
+        .preset-dot:hover {
+            transform: scale(1.12);
+        }
+        .preset-dot.active {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px #eab308;
+            transform: scale(1.12);
+        }
+    </style>
 </head>
 
 <body>
@@ -722,18 +828,62 @@
             <h2 class="lobby-title">🎬 電影共賞放映室</h2>
             <p class="lobby-subtitle">《復仇者聯盟4：終局之戰 加碼重映》</p>
 
-            <!-- 3D 人物預覽與選色 -->
+            <!-- 3D 人物預覽與分頁滑動外觀自訂 -->
             <div class="avatar-preview-section">
-                <canvas id="lobbyAvatarCanvas" width="130" height="130"></canvas>
-                <div class="color-picker-label">選擇你的 3D 人物服裝顏色：</div>
-                <div class="color-swatches">
-                    <button type="button" class="swatch-btn active" style="background:#4ecdc4;" onclick="selectPresetColor('#4ecdc4', this)"></button>
-                    <button type="button" class="swatch-btn" style="background:#ff6b6b;" onclick="selectPresetColor('#ff6b6b', this)"></button>
-                    <button type="button" class="swatch-btn" style="background:#facc15;" onclick="selectPresetColor('#facc15', this)"></button>
-                    <button type="button" class="swatch-btn" style="background:#a78bfa;" onclick="selectPresetColor('#a78bfa', this)"></button>
-                    <button type="button" class="swatch-btn" style="background:#38bdf8;" onclick="selectPresetColor('#38bdf8', this)"></button>
-                    <button type="button" class="swatch-btn" style="background:#f472b6;" onclick="selectPresetColor('#f472b6', this)"></button>
-                    <input type="color" id="avatarColor" value="#4ecdc4" title="自訂顏色" oninput="onCustomColorInput(this.value)">
+                <canvas id="lobbyAvatarCanvas" width="120" height="128"></canvas>
+                <div class="avatar-custom-panel">
+                    <div class="avatar-tabs">
+                        <button type="button" class="avatar-tab-btn active" onclick="switchAvatarTab('shirt', this)">上衣</button>
+                        <button type="button" class="avatar-tab-btn" onclick="switchAvatarTab('hair', this)">髮型</button>
+                        <button type="button" class="avatar-tab-btn" onclick="switchAvatarTab('pants', this)">褲子</button>
+                    </div>
+
+                    <!-- 分頁 1：上衣顏色 -->
+                    <div class="avatar-tab-pane active" id="pane-shirt">
+                        <div class="carousel-label" style="font-size:12px; color:#cbd5e1;">選擇上衣顏色</div>
+                        <div class="preset-swatch-row" id="shirtSwatchRow">
+                            <button type="button" class="preset-dot active" style="background:#4ecdc4;" onclick="selectPresetColor('#4ecdc4', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#ff6b6b;" onclick="selectPresetColor('#ff6b6b', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#facc15;" onclick="selectPresetColor('#facc15', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#a78bfa;" onclick="selectPresetColor('#a78bfa', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#38bdf8;" onclick="selectPresetColor('#38bdf8', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#f472b6;" onclick="selectPresetColor('#f472b6', this)"></button>
+                        </div>
+                    </div>
+
+                    <!-- 分頁 2：髮型滑動切換 + 固定髮色 -->
+                    <div class="avatar-tab-pane" id="pane-hair">
+                        <div class="style-carousel">
+                            <button type="button" class="carousel-arrow" onclick="cycleHair(-1)">◀</button>
+                            <span class="carousel-label" id="hairStyleLabel">短髮 (1/5)</span>
+                            <button type="button" class="carousel-arrow" onclick="cycleHair(1)">▶</button>
+                        </div>
+                        <div class="preset-swatch-row" id="hairSwatchRow">
+                            <button type="button" class="preset-dot active" style="background:#1e1b18;" onclick="selectHairColor('#1e1b18', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#6b4423;" onclick="selectHairColor('#6b4423', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#eab308;" onclick="selectHairColor('#eab308', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#b91c1c;" onclick="selectHairColor('#b91c1c', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#e2e8f0;" onclick="selectHairColor('#e2e8f0', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#3b82f6;" onclick="selectHairColor('#3b82f6', this)"></button>
+                        </div>
+                    </div>
+
+                    <!-- 分頁 3：褲子款式滑動切換 + 固定褲色 -->
+                    <div class="avatar-tab-pane" id="pane-pants">
+                        <div class="style-carousel">
+                            <button type="button" class="carousel-arrow" onclick="cyclePants(-1)">◀</button>
+                            <span class="carousel-label" id="pantsStyleLabel">長褲 (1/3)</span>
+                            <button type="button" class="carousel-arrow" onclick="cyclePants(1)">▶</button>
+                        </div>
+                        <div class="preset-swatch-row" id="pantsSwatchRow">
+                            <button type="button" class="preset-dot active" style="background:#334155;" onclick="selectPantsColor('#334155', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#1d4ed8;" onclick="selectPantsColor('#1d4ed8', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#111827;" onclick="selectPantsColor('#111827', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#92400e;" onclick="selectPantsColor('#92400e', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#7f1d1d;" onclick="selectPantsColor('#7f1d1d', this)"></button>
+                            <button type="button" class="preset-dot" style="background:#cbd5e1;" onclick="selectPantsColor('#cbd5e1', this)"></button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -881,6 +1031,23 @@
         let threeInitialized = false;
         let scene, camera, renderer, controls, clock;
         const avatarMap = new Map();
+
+        let leftTheaterCurtain = null;
+        let rightTheaterCurtain = null;
+        let theaterCurtainProgress = 0;
+        const speakerUnits = [];
+        let audioCtx = null;
+        let audioAnalyser = null;
+        let audioDataArray = null;
+        let audioSourceConnected = false;
+
+        const myAvatarConfig = {
+            color: '#4ecdc4',
+            hairStyle: 'short',
+            hairColor: '#1e1b18',
+            pantsStyle: 'long',
+            pantsColor: '#334155'
+        };
 
         // 影廳壁燈與照明自動控制
         let theaterLightsOn = true;
@@ -1060,16 +1227,147 @@
             }
         }
 
+        // ====== 共用積木人物建模（支援上衣、髮型、褲型） ======
+        function buildAvatarRig(cfg) {
+            const group = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color: cfg.color || '#4ecdc4' });
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: cfg.pantsColor || '#334155' });
+            const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor || '#1e1b18', roughness: 0.75 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.65, 0.34), bodyMat);
+            torso.position.y = 0.95;
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), skinMat);
+            head.position.y = 1.55;
+            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+            eyeL.position.set(-0.11, 1.58, 0.24);
+            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
+            eyeR.position.set(0.11, 1.58, 0.24);
+
+            const hairGroup = new THREE.Group();
+            const hairStyle = cfg.hairStyle || 'short';
+            if (hairStyle !== 'bald') {
+                const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.14, 0.52), hairMat);
+                topCap.position.y = 1.80;
+                hairGroup.add(topCap);
+
+                const bangs = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.06), hairMat);
+                bangs.position.set(0, 1.73, 0.24);
+                hairGroup.add(bangs);
+
+                if (hairStyle === 'short') {
+                    const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.32, 0.10), hairMat);
+                    backHair.position.set(0, 1.62, -0.23);
+                    hairGroup.add(backHair);
+                } else if (hairStyle === 'spiky') {
+                    const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.28, 0.10), hairMat);
+                    backHair.position.set(0, 1.64, -0.23);
+                    hairGroup.add(backHair);
+                    [[-0.14, 1.92, 0.06, 0.2], [0, 1.96, 0.02, 0], [0.14, 1.92, 0.06, -0.2], [-0.08, 1.90, -0.14, 0.15], [0.08, 1.90, -0.14, -0.15]]
+                        .forEach(([sx, sy, sz, rz]) => {
+                            const spike = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.12), hairMat);
+                            spike.position.set(sx, sy, sz);
+                            spike.rotation.z = rz;
+                            hairGroup.add(spike);
+                        });
+                } else if (hairStyle === 'long') {
+                    const longBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.78, 0.12), hairMat);
+                    longBack.position.set(0, 1.38, -0.24);
+                    const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.50, 0.16), hairMat);
+                    sideL.position.set(-0.25, 1.48, 0.04);
+                    const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.50, 0.16), hairMat);
+                    sideR.position.set(0.25, 1.48, 0.04);
+                    hairGroup.add(longBack, sideL, sideR);
+                } else if (hairStyle === 'ponytail') {
+                    const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.30, 0.10), hairMat);
+                    backHair.position.set(0, 1.63, -0.23);
+                    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.52, 0.18), hairMat);
+                    tail.position.set(0, 1.52, -0.35);
+                    tail.rotation.x = 0.32;
+                    hairGroup.add(backHair, tail);
+                }
+            }
+
+            const leftArm = new THREE.Group();
+            leftArm.position.set(-0.37, 1.22, 0);
+            const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), bodyMat);
+            lArmMesh.position.y = -0.22;
+            leftArm.add(lArmMesh);
+
+            const rightArm = new THREE.Group();
+            rightArm.position.set(0.37, 1.22, 0);
+            const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), bodyMat);
+            rArmMesh.position.y = -0.22;
+            rightArm.add(rArmMesh);
+
+            const pantsStyle = cfg.pantsStyle || 'long';
+            let skirtMesh = null;
+            if (pantsStyle === 'skirt') {
+                skirtMesh = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.42), pantsMat);
+                skirtMesh.position.set(0, 0.56, 0);
+            }
+
+            function buildLeg(xOffset) {
+                const legGroup = new THREE.Group();
+                legGroup.position.set(xOffset, 0.62, 0);
+                if (pantsStyle === 'long') {
+                    const pant = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.46, 0.22), pantsMat);
+                    pant.position.y = -0.21;
+                    legGroup.add(pant);
+                } else if (pantsStyle === 'shorts') {
+                    const shortPart = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.24), pantsMat);
+                    shortPart.position.y = -0.10;
+                    const calf = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.26, 0.18), skinMat);
+                    calf.position.y = -0.33;
+                    legGroup.add(shortPart, calf);
+                } else {
+                    const bareLeg = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.46, 0.18), skinMat);
+                    bareLeg.position.y = -0.21;
+                    legGroup.add(bareLeg);
+                }
+                const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.11, 0.25), shoeMat);
+                shoe.position.set(0, -0.48, 0.02);
+                legGroup.add(shoe);
+                return legGroup;
+            }
+
+            const leftLeg = buildLeg(-0.15);
+            const rightLeg = buildLeg(0.15);
+
+            group.add(torso, head, eyeL, eyeR, hairGroup, leftArm, rightArm, leftLeg, rightLeg);
+            if (skirtMesh) group.add(skirtMesh);
+
+            return { group, leftArm, rightArm, leftLeg, rightLeg };
+        }
+
         // ====== 大廳 3D 人物預覽 ======
+        const HAIR_OPTIONS = [
+            { id: 'short', name: '短髮' },
+            { id: 'spiky', name: '刺蝟頭' },
+            { id: 'long', name: '長髮' },
+            { id: 'ponytail', name: '馬尾' },
+            { id: 'bald', name: '光頭' }
+        ];
+        const PANTS_OPTIONS = [
+            { id: 'long', name: '長褲' },
+            { id: 'shorts', name: '短褲' },
+            { id: 'skirt', name: '百褶裙' }
+        ];
+        let currentHairIdx = 0;
+        let currentPantsIdx = 0;
+
         function initLobbyAvatarPreview() {
             const canvas = document.getElementById('lobbyAvatarCanvas');
             previewScene = new THREE.Scene();
-            previewCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 20);
-            previewCamera.position.set(0, 1.35, 3.3);
-            previewCamera.lookAt(0, 1.0, 0);
+            previewCamera = new THREE.PerspectiveCamera(40, 120 / 128, 0.1, 20);
+            previewCamera.position.set(0, 1.28, 3.65);
+            previewCamera.lookAt(0, 1.00, 0);
 
             previewRenderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-            previewRenderer.setSize(130, 130);
+            previewRenderer.setSize(120, 128);
             previewRenderer.setPixelRatio(window.devicePixelRatio);
 
             previewScene.add(new THREE.AmbientLight(0xffffff, 0.85));
@@ -1077,52 +1375,70 @@
             dirLight.position.set(2, 4, 3);
             previewScene.add(dirLight);
 
-            previewBodyMat = new THREE.MeshStandardMaterial({ color: '#4ecdc4' });
-            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
-            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
-
-            previewAvatarGroup = new THREE.Group();
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.65, 0.34), previewBodyMat);
-            torso.position.y = 0.95;
-            const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), skinMat);
-            head.position.y = 1.55;
-            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
-            eyeL.position.set(-0.11, 1.58, 0.24);
-            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
-            eyeR.position.set(0.11, 1.58, 0.24);
-            const armL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), previewBodyMat);
-            armL.position.set(-0.37, 0.98, 0);
-            const armR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), previewBodyMat);
-            armR.position.set(0.37, 0.98, 0);
-            const legL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
-            legL.position.set(-0.15, 0.35, 0);
-            const legR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
-            legR.position.set(0.15, 0.35, 0);
-
-            previewAvatarGroup.add(torso, head, eyeL, eyeR, armL, armR, legL, legR);
-            previewScene.add(previewAvatarGroup);
-
+            rebuildLobbyPreviewAvatar();
             animateLobbyPreview();
+        }
+
+        function rebuildLobbyPreviewAvatar() {
+            if (!previewScene) return;
+            const prevRotY = previewAvatarGroup ? previewAvatarGroup.rotation.y : 0;
+            if (previewAvatarGroup) previewScene.remove(previewAvatarGroup);
+            const rig = buildAvatarRig(myAvatarConfig);
+            previewAvatarGroup = rig.group;
+            previewAvatarGroup.rotation.y = prevRotY;
+            previewScene.add(previewAvatarGroup);
         }
 
         function animateLobbyPreview() {
             requestAnimationFrame(animateLobbyPreview);
             if (!lobbyPreviewActive || !previewRenderer) return;
-            previewAvatarGroup.rotation.y += 0.018;
+            if (previewAvatarGroup) previewAvatarGroup.rotation.y += 0.018;
             previewRenderer.render(previewScene, previewCamera);
         }
 
-        function selectPresetColor(hex, btnEl) {
-            document.getElementById('avatarColor').value = hex;
-            document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
+        function switchAvatarTab(tabName, btnEl) {
+            document.querySelectorAll('.avatar-tab-btn').forEach(b => b.classList.remove('active'));
             if (btnEl) btnEl.classList.add('active');
-            if (previewBodyMat) previewBodyMat.color.set(hex);
+            document.querySelectorAll('.avatar-tab-pane').forEach(p => p.classList.remove('active'));
+            const target = document.getElementById('pane-' + tabName);
+            if (target) target.classList.add('active');
         }
 
-        function onCustomColorInput(hex) {
-            document.querySelectorAll('.swatch-btn').forEach(b => b.classList.remove('active'));
-            if (previewBodyMat) previewBodyMat.color.set(hex);
+        function selectPresetColor(hex, btnEl) {
+            myAvatarConfig.color = hex;
+            document.querySelectorAll('#shirtSwatchRow .preset-dot').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            rebuildLobbyPreviewAvatar();
+        }
+
+        function cycleHair(delta) {
+            currentHairIdx = (currentHairIdx + delta + HAIR_OPTIONS.length) % HAIR_OPTIONS.length;
+            const opt = HAIR_OPTIONS[currentHairIdx];
+            myAvatarConfig.hairStyle = opt.id;
+            document.getElementById('hairStyleLabel').textContent = `${opt.name} (${currentHairIdx + 1}/${HAIR_OPTIONS.length})`;
+            rebuildLobbyPreviewAvatar();
+        }
+
+        function selectHairColor(hex, btnEl) {
+            myAvatarConfig.hairColor = hex;
+            document.querySelectorAll('#hairSwatchRow .preset-dot').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            rebuildLobbyPreviewAvatar();
+        }
+
+        function cyclePants(delta) {
+            currentPantsIdx = (currentPantsIdx + delta + PANTS_OPTIONS.length) % PANTS_OPTIONS.length;
+            const opt = PANTS_OPTIONS[currentPantsIdx];
+            myAvatarConfig.pantsStyle = opt.id;
+            document.getElementById('pantsStyleLabel').textContent = `${opt.name} (${currentPantsIdx + 1}/${PANTS_OPTIONS.length})`;
+            rebuildLobbyPreviewAvatar();
+        }
+
+        function selectPantsColor(hex, btnEl) {
+            myAvatarConfig.pantsColor = hex;
+            document.querySelectorAll('#pantsSwatchRow .preset-dot').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            rebuildLobbyPreviewAvatar();
         }
 
         // ====== HLS 播放器與上方時間軸同步 ======
@@ -1403,18 +1719,46 @@
             ledC.position.set(0, 1.09, 5.51);
             scene.add(ledC);
 
-            // 右側走道登階小踏板
-            const sideStepB = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.28, 1.4), tierMat);
-            sideStepB.position.set(5.82, 0.14, 4.1);
-            scene.add(sideStepB);
+            // 左右兩側威秀式平行階梯走道（與座位台階平行，直接銜接各排過道）
+            [-1, 1].forEach((side) => {
+                const aisleX = side * 6.25;
 
-            const sideStepC1 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.38, 1.4), tierMat);
-            sideStepC1.position.set(5.82, 0.19, 6.7);
-            scene.add(sideStepC1);
+                // 一階：地板 (0) -> B 排台階 (0.55)
+                const stepA1 = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.275, 0.50), tierMat);
+                stepA1.position.set(aisleX, 0.1375, 2.05);
+                scene.add(stepA1);
 
-            const sideStepC2 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.76, 1.4), tierMat);
-            sideStepC2.position.set(5.65, 0.38, 6.7);
-            scene.add(sideStepC2);
+                const ledA1 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.035, 0.04), stepLedMat);
+                ledA1.position.set(aisleX, 0.27, 1.81);
+                scene.add(ledA1);
+
+                // B 排走道平台 (z: 2.30 ~ 4.50, y = 0.55)
+                const landingB = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.55, 2.20), tierMat);
+                landingB.position.set(aisleX, 0.275, 3.40);
+                scene.add(landingB);
+
+                const ledB1 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.035, 0.04), stepLedMat);
+                ledB1.position.set(aisleX, 0.54, 2.31);
+                scene.add(ledB1);
+
+                // 二階：B 排 (0.55) -> C 排台階 (1.10)
+                const stepB1 = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.825, 0.50), tierMat);
+                stepB1.position.set(aisleX, 0.4125, 4.75);
+                scene.add(stepB1);
+
+                const ledB2 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.035, 0.04), stepLedMat);
+                ledB2.position.set(aisleX, 0.82, 4.51);
+                scene.add(ledB2);
+
+                // C 排走道平台 (z: 5.00 ~ 8.40, y = 1.10)
+                const landingC = new THREE.Mesh(new THREE.BoxGeometry(1.50, 1.10, 3.40), tierMat);
+                landingC.position.set(aisleX, 0.55, 6.70);
+                scene.add(landingC);
+
+                const ledC1 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.035, 0.04), stepLedMat);
+                ledC1.position.set(aisleX, 1.09, 5.01);
+                scene.add(ledC1);
+            });
 
             // 舞台台階
             const stageMat = new THREE.MeshStandardMaterial({ color: 0x2a1218, roughness: 0.78 });
@@ -1517,15 +1861,20 @@
 
             [-1, 1].forEach((side) => {
                 const group = new THREE.Group();
+                group.position.set(side * 7.6, 0, 0);
+                group.scale.x = 3.9;
                 for (let i = 0; i < 6; i++) {
                     const fold = new THREE.Mesh(
                         new THREE.CylinderGeometry(0.24, 0.28, 6.8, 12),
                         curtainMat
                     );
-                    fold.position.set(side * (5.85 + i * 0.34), 3.88, -6.32 + (i % 2) * 0.08);
+                    fold.position.set(-side * (0.25 + i * 0.34), 3.88, -6.32 + (i % 2) * 0.08);
+                    fold.userData.baseZ = fold.position.z;
                     group.add(fold);
                 }
                 scene.add(group);
+                if (side === -1) leftTheaterCurtain = group;
+                else rightTheaterCurtain = group;
             });
 
             const valance = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.72, 0.45), curtainMat);
@@ -1543,7 +1892,6 @@
             const ringMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 });
             const bracketMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
 
-            // 壁掛底座與支架臂
             const plate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.34, 0.26), bracketMat);
             plate.position.set(wallX, y, z);
             scene.add(plate);
@@ -1552,7 +1900,6 @@
             arm.position.set(wallX + inwardDir * 0.16, y, z);
             scene.add(arm);
 
-            // 懸掛音響主體（朝向座位區微微向下傾角）
             const speaker = new THREE.Group();
             const cabinet = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.92, 0.44), cabinetMat);
             speaker.add(cabinet);
@@ -1622,7 +1969,7 @@
             ctx.font = 'bold 28px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('入口 / 出口 EXIT', 128, 42);
+            ctx.fillText('入口 / 出口', 128, 42);
 
             const signTex = new THREE.CanvasTexture(signCanvas);
             const signMesh = new THREE.Mesh(
@@ -1700,68 +2047,93 @@
             return sprite;
         }
 
+        function buildSeatWaypoints(seatIndex, targetX, seatY, targetZ) {
+            const row = (typeof seatIndex === 'number')
+                ? Math.floor(seatIndex / 5)
+                : Math.round(seatY / 0.55);
+
+            const pts = [new THREE.Vector3(6.25, 0, -1.6)];
+            if (row === 0) {
+                pts.push(new THREE.Vector3(6.25, 0, 0.65));
+                pts.push(new THREE.Vector3(targetX, 0, 0.65));
+            } else if (row === 1) {
+                pts.push(new THREE.Vector3(6.25, 0, 1.80));
+                pts.push(new THREE.Vector3(6.25, 0.275, 2.05));
+                pts.push(new THREE.Vector3(6.25, 0.55, 2.40));
+                pts.push(new THREE.Vector3(6.25, 0.55, 3.32));
+                pts.push(new THREE.Vector3(targetX, 0.55, 3.32));
+            } else {
+                pts.push(new THREE.Vector3(6.25, 0, 1.80));
+                pts.push(new THREE.Vector3(6.25, 0.275, 2.05));
+                pts.push(new THREE.Vector3(6.25, 0.55, 2.40));
+                pts.push(new THREE.Vector3(6.25, 0.55, 4.50));
+                pts.push(new THREE.Vector3(6.25, 0.825, 4.75));
+                pts.push(new THREE.Vector3(6.25, 1.10, 5.10));
+                pts.push(new THREE.Vector3(6.25, 1.10, 5.95));
+                pts.push(new THREE.Vector3(targetX, 1.10, 5.95));
+            }
+            return pts;
+        }
+
         function spawnAvatar(data, animateWalkIn) {
             if (!threeInitialized || avatarMap.has(data.sessionId)) return;
 
-            const group = new THREE.Group();
-            const bodyMat = new THREE.MeshStandardMaterial({ color: data.color || '#4ecdc4' });
-            const skinMat = new THREE.MeshStandardMaterial({ color: 0xffdbac });
-            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
-            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
-
-            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.65, 0.34), bodyMat);
-            torso.position.y = 0.95;
-
-            const head = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.48), skinMat);
-            head.position.y = 1.55;
-            const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
-            eyeL.position.set(-0.11, 1.58, 0.24);
-            const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
-            eyeR.position.set(0.11, 1.58, 0.24);
-
-            const leftArm = new THREE.Group();
-            leftArm.position.set(-0.37, 1.22, 0);
-            const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), bodyMat);
-            lArmMesh.position.y = -0.22;
-            leftArm.add(lArmMesh);
-
-            const rightArm = new THREE.Group();
-            rightArm.position.set(0.37, 1.22, 0);
-            const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, 0.18), bodyMat);
-            rArmMesh.position.y = -0.22;
-            rightArm.add(rArmMesh);
-
-            const leftLeg = new THREE.Group();
-            leftLeg.position.set(-0.15, 0.62, 0);
-            const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
-            lLegMesh.position.y = -0.26;
-            leftLeg.add(lLegMesh);
-
-            const rightLeg = new THREE.Group();
-            rightLeg.position.set(0.15, 0.62, 0);
-            const rLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.22), pantsMat);
-            rLegMesh.position.y = -0.26;
-            rightLeg.add(rLegMesh);
-
+            const rig = buildAvatarRig(data);
+            const group = rig.group;
             const label = createNicknameSprite(data.nickname || '觀眾');
-            group.add(torso, head, eyeL, eyeR, leftArm, rightArm, leftLeg, rightLeg, label);
+            group.add(label);
 
             const seatY = typeof data.y === 'number' ? data.y : 0;
             const targetPos = new THREE.Vector3(data.x, seatY, data.z);
+            const waypoints = buildSeatWaypoints(data.seatIndex, data.x, seatY, data.z);
+
             if (animateWalkIn) {
                 group.position.set(7.4, 0, -3.2);
             } else {
                 group.position.set(targetPos.x, seatY + 0.05, targetPos.z);
+                group.rotation.set(0, -Math.PI, 0);
             }
 
             scene.add(group);
             avatarMap.set(data.sessionId, {
-                group, leftArm, rightArm, leftLeg, rightLeg,
+                group,
+                leftArm: rig.leftArm,
+                rightArm: rig.rightArm,
+                leftLeg: rig.leftLeg,
+                rightLeg: rig.rightLeg,
+                seatIndex: data.seatIndex,
                 targetPos,
+                waypoints,
+                waypointIndex: 0,
+                leaveWaypoints: [],
+                leaveIndex: 0,
+                seatYaw: animateWalkIn ? -Math.PI / 2 : -Math.PI,
                 state: animateWalkIn ? 'WALKING' : 'SITTING',
                 action: data.action || 'SIT',
                 actionTimer: 0
             });
+        }
+
+        function startAvatarLeave(sessionId) {
+            const av = avatarMap.get(sessionId);
+            if (!av || !scene) return;
+            if (av.state === 'LEAVING') return;
+
+            let exitPts;
+            if (av.state === 'WALKING') {
+                exitPts = av.waypoints.slice(0, av.waypointIndex).reverse();
+            } else {
+                exitPts = buildSeatWaypoints(av.seatIndex, av.targetPos.x, av.targetPos.y, av.targetPos.z).slice().reverse();
+            }
+            exitPts.push(new THREE.Vector3(7.4, 0, -3.2));
+
+            av.leaveWaypoints = exitPts;
+            av.leaveIndex = 0;
+            av.state = 'LEAVING';
+            av.action = 'SIT';
+            av.actionTimer = 0;
+            av.leftArm.rotation.set(0, 0, 0);
+            av.rightArm.rotation.set(0, 0, 0);
         }
 
         function removeAvatar(sessionId) {
@@ -1798,26 +2170,86 @@
                 spot.intensity = 0.25 + 0.90 * houseLightLevel;
             });
 
-            avatarMap.forEach((av) => {
+            if (theaterCurtainProgress < 1) {
+                theaterCurtainProgress = Math.min(1, theaterCurtainProgress + dt * 0.45);
+            }
+            const curtainEase = 1 - Math.pow(1 - theaterCurtainProgress, 3);
+            const curtainScaleX = THREE.MathUtils.lerp(3.9, 1.0, curtainEase);
+            [leftTheaterCurtain, rightTheaterCurtain].forEach((curtain, idx) => {
+                if (!curtain) return;
+                curtain.scale.x = curtainScaleX;
+                curtain.children.forEach((fold, fi) => {
+                    const baseZ = fold.userData.baseZ || -6.32;
+                    fold.position.z = baseZ + Math.sin(t * 1.6 + fi * 0.7 + idx) * 0.03;
+                });
+            });
+
+            const avatarsToRemove = [];
+            avatarMap.forEach((av, sessionId) => {
                 const seatBaseY = av.targetPos.y + 0.05;
                 if (av.state === 'WALKING') {
-                    const dir = new THREE.Vector3().subVectors(av.targetPos, av.group.position);
+                    const wp = av.waypoints[av.waypointIndex];
+                    if (!wp) {
+                        av.seatYaw = -Math.PI;
+                        av.group.position.set(av.targetPos.x, seatBaseY, av.targetPos.z);
+                        av.group.rotation.set(0, -Math.PI, 0);
+                        av.state = 'SITTING';
+                        return;
+                    }
+                    const dir = new THREE.Vector3().subVectors(wp, av.group.position);
                     const dist = dir.length();
-                    if (dist > 0.12) {
+                    if (dist > 0.09) {
                         dir.normalize();
                         av.group.position.addScaledVector(dir, dt * 3.6);
-                        av.group.lookAt(av.targetPos.x, av.group.position.y, av.targetPos.z);
+                        if (Math.hypot(wp.x - av.group.position.x, wp.z - av.group.position.z) > 0.02) {
+                            av.group.lookAt(wp.x, av.group.position.y, wp.z);
+                        }
                         av.leftLeg.rotation.x = Math.sin(t * 10) * 0.5;
                         av.rightLeg.rotation.x = -Math.sin(t * 10) * 0.5;
                         av.leftArm.rotation.x = -Math.sin(t * 10) * 0.5;
                         av.rightArm.rotation.x = Math.sin(t * 10) * 0.5;
                     } else {
-                        av.group.position.set(av.targetPos.x, seatBaseY, av.targetPos.z);
-                        av.group.lookAt(0, seatBaseY, -6.5);
-                        av.state = 'SITTING';
+                        av.group.position.copy(wp);
+                        av.waypointIndex++;
+                        if (av.waypointIndex >= av.waypoints.length) {
+                            const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(av.group.quaternion);
+                            av.seatYaw = Math.atan2(fwd.x, fwd.z);
+                            if (av.seatYaw > 0) av.seatYaw -= Math.PI * 2;
+                            av.group.position.y = seatBaseY;
+                            av.state = 'SITTING';
+                        }
+                    }
+                } else if (av.state === 'LEAVING') {
+                    const wp = av.leaveWaypoints[av.leaveIndex];
+                    if (!wp) {
+                        avatarsToRemove.push(sessionId);
+                        return;
+                    }
+                    const dir = new THREE.Vector3().subVectors(wp, av.group.position);
+                    const dist = dir.length();
+                    if (dist > 0.10) {
+                        dir.normalize();
+                        av.group.position.addScaledVector(dir, dt * 4.6);
+                        if (Math.hypot(wp.x - av.group.position.x, wp.z - av.group.position.z) > 0.02) {
+                            av.group.lookAt(wp.x, av.group.position.y, wp.z);
+                        }
+                        av.leftLeg.rotation.x = Math.sin(t * 12) * 0.55;
+                        av.rightLeg.rotation.x = -Math.sin(t * 12) * 0.55;
+                        av.leftArm.rotation.x = -Math.sin(t * 12) * 0.55;
+                        av.rightArm.rotation.x = Math.sin(t * 12) * 0.55;
+                    } else {
+                        av.group.position.copy(wp);
+                        av.leaveIndex++;
+                        if (av.leaveIndex >= av.leaveWaypoints.length) {
+                            avatarsToRemove.push(sessionId);
+                        }
                     }
                 } else {
-                    av.group.lookAt(0, seatBaseY, -6.5);
+                    av.group.position.x += (av.targetPos.x - av.group.position.x) * Math.min(1, dt * 10);
+                    av.group.position.z += (av.targetPos.z - av.group.position.z) * Math.min(1, dt * 10);
+                    av.seatYaw += (-Math.PI - av.seatYaw) * Math.min(1, dt * 8);
+                    av.group.rotation.set(0, av.seatYaw, 0);
+
                     av.leftLeg.rotation.x = -Math.PI / 2.1;
                     av.rightLeg.rotation.x = -Math.PI / 2.1;
 
@@ -1839,6 +2271,13 @@
                 }
             });
 
+            avatarsToRemove.forEach((sid) => {
+                removeAvatar(sid);
+                if (sid === mySessionId && isLeavingRoom) {
+                    finishLeaveRoom();
+                }
+            });
+
             renderer.render(scene, camera);
         }
 
@@ -1852,7 +2291,7 @@
 
             const roomId = document.getElementById('roomId').value;
             const user = document.getElementById('userName').value.trim();
-            const color = document.getElementById('avatarColor').value || '#4ecdc4';
+            const color = myAvatarConfig.color || '#4ecdc4';
 
             if (!user) {
                 alert("請填寫您的使用者暱稱！");
@@ -1875,7 +2314,16 @@
             ws = new WebSocket(`${wsProtocol}//${host}/ws/room`);
 
             ws.onopen = function() {
-                const joinPayload = { action: "JOIN", roomId: roomId, user: user, color: color };
+                const joinPayload = {
+                    action: "JOIN",
+                    roomId: roomId,
+                    user: user,
+                    color: myAvatarConfig.color,
+                    pantsStyle: myAvatarConfig.pantsStyle,
+                    pantsColor: myAvatarConfig.pantsColor,
+                    hairStyle: myAvatarConfig.hairStyle,
+                    hairColor: myAvatarConfig.hairColor
+                };
                 if (selectedSeatIndex !== null) {
                     joinPayload.seatIndex = selectedSeatIndex;
                 }
@@ -1921,6 +2369,8 @@
 
                     initPlayer();
                     init3DCinema();
+                    resize3DCinema();
+                    theaterCurtainProgress = 0;
                     clearAllAvatars();
 
                     joinBtn.disabled = false;
@@ -1935,7 +2385,7 @@
                     }
                     spawnAvatar(data.avatar, true);
                 } else if (data.type === 'AVATAR_LEAVE') {
-                    removeAvatar(data.sessionId);
+                    startAvatarLeave(data.sessionId);
                 } else if (data.type === 'AVATAR_ACTION') {
                     const av = avatarMap.get(data.sessionId);
                     if (av) {
@@ -1988,19 +2438,52 @@
             }));
         }
 
+        let isLeavingRoom = false;
+        let leaveFallbackTimer = null;
+
         function leaveRoom() {
+            if (isLeavingRoom) {
+                finishLeaveRoom();
+                return;
+            }
+            isLeavingRoom = true;
             manualLeave = true;
+
             if (typeof ws !== 'undefined' && ws) {
                 ws.onopen = null; ws.onmessage = null; ws.onerror = null; ws.onclose = null;
                 try { ws.close(); } catch(e){}
                 ws = null;
             }
+
+            const video = document.getElementById('videoPlayer');
+            video.pause();
+
+            const myAv = mySessionId ? avatarMap.get(mySessionId) : null;
+            if (myAv && threeInitialized && document.getElementById('theaterView').style.display !== 'none') {
+                startAvatarLeave(mySessionId);
+                appendLog("系統", "正在走出放映室...（再次點擊「離開房間」可立即返回大廳）", "SYSTEM");
+                leaveFallbackTimer = setTimeout(() => {
+                    if (isLeavingRoom) finishLeaveRoom();
+                }, 5500);
+            } else {
+                finishLeaveRoom();
+            }
+        }
+
+        function finishLeaveRoom() {
+            if (leaveFallbackTimer) {
+                clearTimeout(leaveFallbackTimer);
+                leaveFallbackTimer = null;
+            }
+            isLeavingRoom = false;
+
             const video = document.getElementById('videoPlayer');
             video.pause();
             setTheaterHouseLights(true);
             houseLightLevel = 1.0;
             clearAllAvatars();
             mySessionId = null;
+            theaterCurtainProgress = 0;
 
             document.getElementById('theaterView').style.display = 'none';
             document.getElementById('lobbyView').style.display = 'flex';

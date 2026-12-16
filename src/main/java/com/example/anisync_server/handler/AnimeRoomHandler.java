@@ -37,6 +37,10 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
             if ("JOIN".equals(action)) {
                 String user = json.get("user").getAsString().trim();
                 String color = json.has("color") ? json.get("color").getAsString() : "#4ecdc4";
+                String pantsStyle = json.has("pantsStyle") ? json.get("pantsStyle").getAsString() : "long";
+                String pantsColor = json.has("pantsColor") ? json.get("pantsColor").getAsString() : "#334155";
+                String hairStyle = json.has("hairStyle") ? json.get("hairStyle").getAsString() : "short";
+                String hairColor = json.has("hairColor") ? json.get("hairColor").getAsString() : "#1e1b18";
                 Integer preferredSeatIndex = (json.has("seatIndex") && !json.get("seatIndex").isJsonNull())
                         ? json.get("seatIndex").getAsInt()
                         : null;
@@ -57,7 +61,10 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                 Collection<AvatarState> existingAvatars = avatarService.getRoomAvatars(roomId);
 
                 CinemaAvatarService.SeatJoinResult seatResult =
-                        avatarService.joinRoomWithSeat(roomId, session.getId(), user, color, preferredSeatIndex);
+                        avatarService.joinRoomWithSeat(
+                                roomId, session.getId(), user, color,
+                                pantsStyle, pantsColor, hairStyle, hairColor, preferredSeatIndex
+                        );
 
                 if (seatResult.getStatus() != CinemaAvatarService.SeatJoinResult.Status.SUCCESS) {
                     roomManager.unregisterSession(session);
