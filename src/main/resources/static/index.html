@@ -7,6 +7,8 @@
     <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -600,7 +602,30 @@
             width: 100%;
             height: 490px;
             position: relative;
-            background: #090b12;
+            background: #07080d;
+            overflow: hidden;
+        }
+        .cinema-3d-wrapper:fullscreen,
+        .cinema-3d-wrapper:-webkit-full-screen {
+            width: 100vw !important;
+            height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+            background: #07080d;
+            border-radius: 0;
+            border: none;
+        }
+        .cinema-3d-wrapper:fullscreen #cinema3dCanvasBox,
+        .cinema-3d-wrapper:-webkit-full-screen #cinema3dCanvasBox,
+        .cinema-3d-wrapper:fullscreen #youtubePlayerBox,
+        .cinema-3d-wrapper:-webkit-full-screen #youtubePlayerBox {
+            flex: 1;
+            height: auto !important;
+            min-height: 0;
+        }
+        .cinema-3d-wrapper:fullscreen #youtubePlayerBox iframe,
+        .cinema-3d-wrapper:-webkit-full-screen #youtubePlayerBox iframe {
+            height: 100% !important;
         }
 
         .cinema-tip {
@@ -812,6 +837,134 @@
             box-shadow: 0 0 0 2px #eab308;
             transform: scale(1.12);
         }
+
+        .btn-discord {
+            background: #5865F2;
+            color: #fff;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            transition: opacity 0.2s;
+        }
+        .btn-discord:hover { opacity: 0.9; }
+        .btn-feedback {
+            background: #eab308;
+            color: #0f172a;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            transition: opacity 0.2s;
+        }
+        .btn-feedback:hover { opacity: 0.9; }
+        .video-picker-bar {
+            position: relative;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+        }
+        .video-picker-bar input {
+            flex: 1;
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 13px;
+            outline: none;
+        }
+        .video-picker-bar input:focus { border-color: #6366f1; }
+        .video-results-panel {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 10px;
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 60;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+            padding: 8px;
+        }
+        .video-result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border-bottom: 1px solid #1e293b;
+        }
+        .video-result-item:hover { background: #1e293b; }
+        .video-result-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .video-result-title { font-size: 13px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .video-result-source { font-size: 11px; color: #94a3b8; }
+        .feedback-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.78);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+        .feedback-backdrop.open { display: flex; }
+        .feedback-modal {
+            width: min(460px, 92vw);
+            background: #111827;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 20px;
+            color: #f8fafc;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+        .feedback-modal h3 { margin: 0 0 12px; font-size: 18px; }
+        .star-row { display: flex; gap: 8px; margin: 8px 0 14px; }
+        .star-btn {
+            background: #1e293b;
+            border: 1px solid #475569;
+            color: #94a3b8;
+            border-radius: 8px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .star-btn.active { background: #eab308; color: #0f172a; border-color: #eab308; font-weight: 700; }
+        .feedback-checks { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; font-size: 13px; color: #cbd5e1; }
+        .feedback-checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .feedback-modal textarea {
+            width: 100%;
+            box-sizing: border-box;
+            background: #0f172a;
+            color: #f8fafc;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 13px;
+            resize: vertical;
+            min-height: 64px;
+        }
+        .feedback-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+        #youtubePlayerBox {
+            width: 100%;
+            height: 490px;
+            background: #000;
+            display: none;
+            overflow: hidden;
+        }
+        #youtubePlayerBox iframe { width: 100%; height: 490px; display: block; border: 0; }
     </style>
 </head>
 
@@ -937,9 +1090,11 @@
     <!-- 畫面 2：放映室主畫面 -->
     <div id="theaterView">
         <div class="top-bar">
-            <h1>🎬 《復仇者聯盟4：終局之戰 加碼重映》</h1>
+            <h1 id="movieHeaderTitle">🎬 《復仇者聯盟4：終局之戰 加碼重映》</h1>
             <div class="room-actions">
                 <span class="room-tag" id="currentRoomTag">放映室 1101</span>
+                <button class="btn-discord" onclick="sendDiscordInvite()">📣 揪團</button>
+                <button class="btn-feedback" onclick="openFeedbackModal()">⭐ 評價</button>
                 <button class="btn-leave" onclick="leaveRoom()">離開放映室</button>
             </div>
         </div>
@@ -947,7 +1102,16 @@
         <div class="main-layout">
             <div class="video-section">
                 <!-- 隱藏在背景的 HLS video（驅動 3D 大銀幕畫面） -->
-                <video id="videoPlayer" playsinline></video>
+                <video id="videoPlayer" playsinline crossorigin="anonymous"></video>
+
+                <!-- 片單搜尋與連結換片列 -->
+                <div class="video-picker-bar">
+                    <input type="text" id="videoQueryInput" autocomplete="off"
+                           placeholder="輸入關鍵字搜尋（如 space / anime）或貼上 YouTube / .m3u8 / .mp4 連結..."
+                           onkeydown="if(event.key === 'Enter' && !event.isComposing) searchVideos()">
+                    <button class="btn-ctrl" onclick="searchVideos()">🔎 搜尋片單</button>
+                    <div id="videoSearchResults" class="video-results-panel" style="display:none;"></div>
+                </div>
 
                 <!-- 上方只保留時間軸與播放控制列 -->
                 <div class="timeline-bar">
@@ -968,15 +1132,18 @@
                 <!-- 3D 虛擬放映廳（影片直接在大銀幕播放） -->
                 <div class="cinema-3d-wrapper">
                     <div class="cinema-3d-header">
-                        <span class="cinema-3d-title">3D 虛擬放映廳</span>
+                        <span class="cinema-3d-title" id="theaterModeTitle">3D 虛擬放映廳</span>
                         <div class="cinema-3d-actions">
-                            <button class="btn-3d" onclick="sendAvatarAction('WAVE')">👋 揮手</button>
-                            <button class="btn-3d" onclick="sendAvatarAction('JUMP')">🎉 跳躍歡呼</button>
-                            <button class="btn-3d" onclick="reset3DCamera()">🎥 重設視角</button>
+                            <button class="btn-3d" id="btn3dWave" onclick="sendAvatarAction('WAVE')">👋 揮手</button>
+                            <button class="btn-3d" id="btn3dJump" onclick="sendAvatarAction('JUMP')">🎉 跳躍歡呼</button>
+                            <button class="btn-3d" id="btn3dReset" onclick="reset3DCamera()">🎥 重設視角</button>
+                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" onclick="toggleYoutube3DMode()">📺 切換平面模式</button>
+                            <button class="btn-3d" id="btn3dFullscreen" onclick="toggleTheaterFullscreen()">⛶ 全螢幕</button>
                         </div>
                     </div>
                     <div id="cinema3dCanvasBox">
                     </div>
+                    <div id="youtubePlayerBox"><div id="ytPlayerMount"></div></div>
                 </div>
             </div>
 
@@ -1005,8 +1172,136 @@
         </div>
     </div>
 
+    <!-- 觀影滿意度評價彈窗（直連 Discord） -->
+    <div id="feedbackBackdrop" class="feedback-backdrop" onclick="if(event.target===this) closeFeedbackModal()">
+        <div class="feedback-modal">
+            <h3>⭐ 觀影滿意度評價（同步推播至 Discord）</h3>
+            <div style="font-size:13px;color:#cbd5e1;">1. 整體觀影體驗滿意度：</div>
+            <div class="star-row" id="feedbackStarRow">
+                <button type="button" class="star-btn" onclick="setFeedbackRating(1)">1★</button>
+                <button type="button" class="star-btn" onclick="setFeedbackRating(2)">2★</button>
+                <button type="button" class="star-btn" onclick="setFeedbackRating(3)">3★</button>
+                <button type="button" class="star-btn" onclick="setFeedbackRating(4)">4★</button>
+                <button type="button" class="star-btn active" onclick="setFeedbackRating(5)">5★</button>
+            </div>
+            <div style="font-size:13px;color:#cbd5e1;">2. 最喜歡或覺得最有感的部分（可複選）：</div>
+            <div class="feedback-checks">
+                <label><input type="checkbox" class="fb-highlight" value="可以自由點播多部免費正版電影／動漫"> 可以自由點播多部電影／動漫</label>
+                <label><input type="checkbox" class="fb-highlight" value="可以跟大家同步看片、邊看邊聊不孤單" checked> 跟大家同步看片、邊看邊聊不孤單</label>
+                <label><input type="checkbox" class="fb-highlight" value="3D 虛擬影廳與角色互動很有臨場感"> 3D 虛擬影廳與角色互動很有臨場感</label>
+                <label><input type="checkbox" class="fb-highlight" value="免安裝額外軟體，瀏覽器直連很方便"> 免額外下載軟體，瀏覽器直連很方便</label>
+            </div>
+            <div style="font-size:13px;color:#cbd5e1;margin-bottom:6px;">3. 許願片名或改進建議：</div>
+            <textarea id="feedbackWishInput" placeholder="例如：下次想看《進擊的巨人》或希望新增更多互動動作..."></textarea>
+            <div class="feedback-actions">
+                <button type="button" class="btn-ctrl" onclick="closeFeedbackModal()">取消</button>
+                <button type="button" class="btn-feedback" id="submitFeedbackBtn" onclick="submitFeedback()">送出至 Discord</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let ws = null;
+        let hlsInstance = null;
+        let currentVideoUrl = '/videos/playlist.m3u8';
+        let currentVideoTitle = '《復仇者聯盟4：終局之戰 加碼重映》';
+        let isYoutubeMode = false;
+        let ytApiLoaded = false;
+        let ytPlayer = null;
+        let pendingYoutubeId = null;
+        let ytSyncTimer = null;
+        let youtubeIn3D = true;
+        let ytPointerPassThrough = false;
+        let cssRenderer = null;
+        let cssScene = null;
+        let cssYtObject = null;
+        let yt3dHostEl = null;
+        let cinemaScreenMesh = null;
+        let cinemaVideoMat = null;
+        let cinemaCutoutMat = null;
+        let ytStartAtSec = 0;
+
+        function extractYoutubeId(url) {
+            if (!url) return null;
+            const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : null;
+        }
+
+        window.onYouTubeIframeAPIReady = function() {
+            ytApiLoaded = true;
+            if (pendingYoutubeId) {
+                mountYoutubePlayer(pendingYoutubeId);
+                pendingYoutubeId = null;
+            }
+        };
+
+        function ensureYtMountNode(targetContainer) {
+            let mount = document.getElementById('ytPlayerMount');
+            if (!mount) {
+                mount = document.createElement('div');
+                mount.id = 'ytPlayerMount';
+                mount.style.width = '100%';
+                mount.style.height = '100%';
+            }
+            if (mount.parentElement !== targetContainer) {
+                targetContainer.innerHTML = '';
+                targetContainer.appendChild(mount);
+            }
+        }
+
+        function mountYoutubePlayer(videoId, startSec = 0) {
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const targetHost = (youtubeIn3D && yt3dHostEl) ? yt3dHostEl : document.getElementById('youtubePlayerBox');
+            if (youtubeIn3D && cssRenderer && cssScene && camera && (!yt3dHostEl || !yt3dHostEl.isConnected)) {
+                cssRenderer.render(cssScene, camera);
+            }
+            const existingMount = document.getElementById('ytPlayerMount');
+            const needRebuild = !ytPlayer || !existingMount || existingMount.parentElement !== targetHost;
+
+            if (!needRebuild && typeof ytPlayer.cueVideoById === 'function') {
+                ytPlayer.cueVideoById({ videoId: videoId, startSeconds: startSec });
+                return;
+            }
+
+            if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+                try { ytPlayer.destroy(); } catch (e) {}
+                ytPlayer = null;
+            }
+            ensureYtMountNode(targetHost);
+            ytStartAtSec = startSec || 0;
+
+            ytPlayer = new YT.Player('ytPlayerMount', {
+                width: '100%',
+                height: '100%',
+                videoId: videoId,
+                playerVars: { rel: 0, playsinline: 1, start: Math.floor(ytStartAtSec) },
+                events: {
+                    onReady: function() {
+                        const video = document.getElementById('videoPlayer');
+                        if (ytPlayer.setVolume && video) {
+                            ytPlayer.setVolume(Math.round((video.muted ? 0 : video.volume) * 100));
+                        }
+                        if (ytStartAtSec > 0 && ytPlayer.seekTo) {
+                            ytPlayer.seekTo(ytStartAtSec, true);
+                        }
+                    },
+                    onStateChange: function(event) {
+                        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+                        if (event.data === YT.PlayerState.PLAYING) {
+                            if (playPauseBtn) playPauseBtn.innerText = '⏸ 暫停';
+                            setTheaterHouseLights(false);
+                            if (!isRemoteSync) sendVideoSync('PLAY', cur);
+                        } else if (event.data === YT.PlayerState.PAUSED) {
+                            if (playPauseBtn) playPauseBtn.innerText = '▶ 播放';
+                            if (!isRemoteSync) sendVideoSync('PAUSE', cur);
+                        } else if (event.data === YT.PlayerState.ENDED) {
+                            if (playPauseBtn) playPauseBtn.innerText = '▶ 播放';
+                            setTheaterHouseLights(true);
+                        }
+                    }
+                }
+            });
+        }
         let currentRoomId = "";
         let currentUser = "";
         let mySessionId = null;
@@ -1449,21 +1744,146 @@
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
+        function loadVideoSource(videoSrc, videoTitle) {
+            const video = document.getElementById('videoPlayer');
+            const seekBar = document.getElementById('seekBar');
+            const timeDisplay = document.getElementById('timeDisplay');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const box3d = document.getElementById('cinema3dCanvasBox');
+            const boxYt = document.getElementById('youtubePlayerBox');
+            const modeTitle = document.getElementById('theaterModeTitle');
+            if (!video) return;
+
+            currentVideoUrl = videoSrc || '/videos/playlist.m3u8';
+            currentVideoTitle = videoTitle || '預設影片';
+            const titleEl = document.getElementById('movieHeaderTitle');
+            if (titleEl) titleEl.innerText = `🎬 ${currentVideoTitle}`;
+
+            isRemoteSync = true;
+            if (playPauseBtn) playPauseBtn.innerText = '▶ 播放';
+            if (seekBar) seekBar.value = 0;
+            if (timeDisplay) timeDisplay.innerText = '00:00 / 00:00';
+
+            if (ytSyncTimer) { clearInterval(ytSyncTimer); ytSyncTimer = null; }
+            try { video.pause(); } catch (e) {}
+            if (hlsInstance) {
+                hlsInstance.destroy();
+                hlsInstance = null;
+            }
+            video.removeAttribute('src');
+            video.load();
+
+            const ytId = extractYoutubeId(currentVideoUrl);
+            const btnWave = document.getElementById('btn3dWave');
+            const btnJump = document.getElementById('btn3dJump');
+            const btnReset = document.getElementById('btn3dReset');
+            const btnYtInteract = document.getElementById('btnYtInteract');
+            const btnYtSwitch = document.getElementById('btnYtModeSwitch');
+            const btnFullscreen = document.getElementById('btn3dFullscreen');
+
+            if (ytId) {
+                // === YouTube 同步模式（預設直接嵌進 3D 虛擬電影院銀幕，可縮放與全螢幕） ===
+                isYoutubeMode = true;
+                if (btnWave) btnWave.style.display = 'none';
+                if (btnJump) btnJump.style.display = 'none';
+                if (btnReset) btnReset.style.display = 'none';
+                if (btnYtSwitch) {
+                    btnYtSwitch.style.display = 'inline-block';
+                    btnYtSwitch.innerText = youtubeIn3D ? '📺 切換平面模式' : '🎬 嵌回 3D 銀幕';
+                }
+
+                if (youtubeIn3D && threeInitialized && cssRenderer && cssYtObject && cinemaScreenMesh) {
+                    if (boxYt) boxYt.style.display = 'none';
+                    if (box3d) box3d.style.display = 'block';
+                    cssRenderer.domElement.style.display = 'block';
+                    cssYtObject.visible = true;
+                    cinemaScreenMesh.material = cinemaCutoutMat;
+                    if (btnYtInteract) {
+                        btnYtInteract.style.display = 'inline-block';
+                        btnYtInteract.innerText = ytPointerPassThrough ? '🎥 切回 3D 視角' : '🖱️ 點擊 YT 畫面';
+                    }
+                    if (btnFullscreen) btnFullscreen.style.display = 'inline-block';
+                    if (modeTitle) modeTitle.innerText = '3D 虛擬放映廳';
+                    if (typeof resize3DCinema === 'function') resize3DCinema();
+                    cssRenderer.render(cssScene, camera);
+                } else {
+                    if (box3d) box3d.style.display = 'none';
+                    if (boxYt) boxYt.style.display = 'block';
+                    if (btnYtInteract) btnYtInteract.style.display = 'none';
+                    if (btnFullscreen) btnFullscreen.style.display = 'none';
+                    if (modeTitle) modeTitle.innerText = '📺 YouTube 平面同步模式';
+                }
+
+                if (ytApiLoaded || (window.YT && window.YT.Player)) {
+                    ytApiLoaded = true;
+                    mountYoutubePlayer(ytId, 0);
+                } else {
+                    pendingYoutubeId = ytId;
+                }
+
+                ytSyncTimer = setInterval(() => {
+                    if (!isYoutubeMode || !ytPlayer || typeof ytPlayer.getDuration !== 'function') return;
+                    const dur = ytPlayer.getDuration() || 0;
+                    const cur = ytPlayer.getCurrentTime() || 0;
+                    if (dur > 0 && !isDraggingSeek) {
+                        seekBar.max = dur;
+                        seekBar.value = cur;
+                        timeDisplay.innerText = `${formatTime(cur)} / ${formatTime(dur)}`;
+                    }
+                }, 500);
+            } else {
+                // === 切換回 3D 電影院大銀幕模式 ===
+                isYoutubeMode = false;
+                ytPointerPassThrough = false;
+                if (renderer && renderer.domElement) renderer.domElement.style.pointerEvents = 'auto';
+                if (cssYtObject) cssYtObject.visible = false;
+                if (cssRenderer) cssRenderer.domElement.style.display = 'none';
+                if (cinemaScreenMesh && cinemaVideoMat) cinemaScreenMesh.material = cinemaVideoMat;
+
+                if (btnWave) btnWave.style.display = 'inline-block';
+                if (btnJump) btnJump.style.display = 'inline-block';
+                if (btnReset) btnReset.style.display = 'inline-block';
+                if (btnYtInteract) btnYtInteract.style.display = 'none';
+                if (btnYtSwitch) btnYtSwitch.style.display = 'none';
+                if (btnFullscreen) btnFullscreen.style.display = 'inline-block';
+
+                try { if (ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo(); } catch (e) {}
+                if (boxYt) boxYt.style.display = 'none';
+                if (box3d) box3d.style.display = 'block';
+                if (modeTitle) modeTitle.innerText = '3D 虛擬放映廳';
+                if (typeof resize3DCinema === 'function') resize3DCinema();
+                setTheaterHouseLights(true);
+
+                const isHls = currentVideoUrl.toLowerCase().includes('.m3u8');
+                if (isHls && Hls.isSupported()) {
+                    hlsInstance = new Hls({ debug: false, enableWorker: true });
+                    hlsInstance.on(Hls.Events.ERROR, function(event, data) {
+                        if (data.fatal) {
+                            appendLog('系統', '⚠️ 此影片串流無法載入（可能受跨域或網路限制），請改選其他片單或貼上 YouTube 連結。', 'SYSTEM');
+                        }
+                    });
+                    hlsInstance.loadSource(currentVideoUrl);
+                    hlsInstance.attachMedia(video);
+                } else {
+                    video.onerror = function() {
+                        if (currentVideoUrl && !currentVideoUrl.includes('.m3u8')) {
+                            appendLog('系統', '⚠️ 此影片網址不支援跨域投影至 3D 銀幕，建議改用片單或貼上 YouTube 連結。', 'SYSTEM');
+                        }
+                    };
+                    video.src = currentVideoUrl;
+                    video.load();
+                }
+            }
+
+            setTimeout(() => { isRemoteSync = false; }, 600);
+        }
+
         function initPlayer() {
             if (playerInitialized) return;
             const video = document.getElementById('videoPlayer');
             const seekBar = document.getElementById('seekBar');
             const timeDisplay = document.getElementById('timeDisplay');
             const playPauseBtn = document.getElementById('playPauseBtn');
-            const videoSrc = '/videos/playlist.m3u8';
-
-            if (Hls.isSupported()) {
-                const hls = new Hls({ debug: false, enableWorker: true });
-                hls.loadSource(videoSrc);
-                hls.attachMedia(video);
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = videoSrc;
-            }
 
             const updateDuration = () => {
                 if (video.duration && !isNaN(video.duration)) {
@@ -1490,7 +1910,13 @@
             });
 
             seekBar.addEventListener('change', () => {
-                video.currentTime = parseFloat(seekBar.value);
+                const target = parseFloat(seekBar.value);
+                if (isYoutubeMode && ytPlayer && typeof ytPlayer.seekTo === 'function') {
+                    ytPlayer.seekTo(target, true);
+                    sendVideoSync('SEEK', target);
+                } else {
+                    video.currentTime = target;
+                }
                 isDraggingSeek = false;
             });
 
@@ -1523,6 +1949,14 @@
         }
 
         function togglePlayPause() {
+            if (isYoutubeMode && ytPlayer && typeof ytPlayer.getPlayerState === 'function') {
+                if (ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) {
+                    ytPlayer.pauseVideo();
+                } else {
+                    ytPlayer.playVideo();
+                }
+                return;
+            }
             const video = document.getElementById('videoPlayer');
             if (video.paused) video.play().catch(() => {});
             else video.pause();
@@ -1577,6 +2011,11 @@
             const vol = Math.max(0, Math.min(1, parseFloat(val)));
             video.volume = vol;
             video.muted = (vol === 0);
+            if (isYoutubeMode && ytPlayer && typeof ytPlayer.setVolume === 'function') {
+                ytPlayer.setVolume(Math.round(vol * 100));
+                if (vol === 0 && ytPlayer.mute) ytPlayer.mute();
+                else if (vol > 0 && ytPlayer.unMute) ytPlayer.unMute();
+            }
             updateVolumeUI();
         }
 
@@ -1605,9 +2044,37 @@
             camera = new THREE.PerspectiveCamera(50, box.clientWidth / box.clientHeight, 0.1, 100);
             camera.position.set(0, 5.4, 10.6);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true });
+            cssRenderer = new THREE.CSS3DRenderer();
+            cssRenderer.setSize(box.clientWidth, box.clientHeight);
+            cssRenderer.domElement.style.position = 'absolute';
+            cssRenderer.domElement.style.inset = '0';
+            cssRenderer.domElement.style.zIndex = '1';
+            cssRenderer.domElement.style.display = 'none';
+            cssRenderer.domElement.style.pointerEvents = 'none';
+            box.appendChild(cssRenderer.domElement);
+
+            cssScene = new THREE.Scene();
+            yt3dHostEl = document.createElement('div');
+            yt3dHostEl.style.width = '1100px';
+            yt3dHostEl.style.height = '590px';
+            yt3dHostEl.style.background = '#000';
+            yt3dHostEl.style.overflow = 'hidden';
+            yt3dHostEl.style.pointerEvents = 'auto';
+
+            cssYtObject = new THREE.CSS3DObject(yt3dHostEl);
+            cssYtObject.position.set(0, 4.0, -6.40);
+            cssYtObject.scale.set(0.01, 0.01, 0.01);
+            cssYtObject.visible = false;
+            cssScene.add(cssYtObject);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setClearColor(0x000000, 0);
             renderer.setSize(box.clientWidth, box.clientHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.domElement.style.position = 'absolute';
+            renderer.domElement.style.inset = '0';
+            renderer.domElement.style.zIndex = '2';
+            renderer.domElement.style.pointerEvents = 'auto';
             box.appendChild(renderer.domElement);
 
             controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -1787,11 +2254,19 @@
             frameMesh.position.set(0, 4.0, -6.55);
             scene.add(frameMesh);
 
+            cinemaVideoMat = new THREE.MeshBasicMaterial({ map: videoTex });
+            cinemaCutoutMat = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                opacity: 0,
+                transparent: true,
+                blending: THREE.NoBlending
+            });
             const screenMesh = new THREE.Mesh(
                 new THREE.PlaneGeometry(11.0, 5.9),
-                new THREE.MeshBasicMaterial({ map: videoTex })
+                cinemaVideoMat
             );
             screenMesh.position.set(0, 4.0, -6.40);
+            cinemaScreenMesh = screenMesh;
             scene.add(screenMesh);
 
             // 螢幕兩側紅絨布幕 & 頂部舞台布簾
@@ -1994,6 +2469,52 @@
             camera.aspect = box.clientWidth / box.clientHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(box.clientWidth, box.clientHeight);
+            if (cssRenderer) cssRenderer.setSize(box.clientWidth, box.clientHeight);
+        }
+
+        function toggleTheaterFullscreen() {
+            const wrapper = document.querySelector('.cinema-3d-wrapper');
+            if (!wrapper) return;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (wrapper.requestFullscreen) wrapper.requestFullscreen();
+                else if (wrapper.webkitRequestFullscreen) wrapper.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+
+        function handleFullscreenChange() {
+            const btn = document.getElementById('btn3dFullscreen');
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            if (btn) btn.innerText = isFs ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+            setTimeout(() => {
+                if (typeof resize3DCinema === 'function') resize3DCinema();
+            }, 60);
+        }
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+        function toggleYtPointerMode() {
+            if (!renderer || !renderer.domElement) return;
+            ytPointerPassThrough = !ytPointerPassThrough;
+            renderer.domElement.style.pointerEvents = ytPointerPassThrough ? 'none' : 'auto';
+            const btn = document.getElementById('btnYtInteract');
+            if (btn) btn.innerText = ytPointerPassThrough ? '🎥 切回 3D 視角' : '🖱️ 點擊 YT 畫面';
+        }
+
+        function toggleYoutube3DMode() {
+            if (!isYoutubeMode) return;
+            const cur = (ytPlayer && ytPlayer.getCurrentTime) ? ytPlayer.getCurrentTime() : 0;
+            youtubeIn3D = !youtubeIn3D;
+            ytPointerPassThrough = false;
+            if (renderer && renderer.domElement) renderer.domElement.style.pointerEvents = 'auto';
+            loadVideoSource(currentVideoUrl, currentVideoTitle);
+            if (cur > 0) {
+                setTimeout(() => {
+                    if (ytPlayer && ytPlayer.seekTo) ytPlayer.seekTo(cur, true);
+                }, 600);
+            }
         }
 
         function reset3DCamera() {
@@ -2279,6 +2800,9 @@
             });
 
             renderer.render(scene, camera);
+            if (cssRenderer && cssScene && isYoutubeMode && youtubeIn3D) {
+                cssRenderer.render(cssScene, camera);
+            }
         }
 
         // ====== 房間連線與訊息處理 ======
@@ -2369,6 +2893,8 @@
 
                     initPlayer();
                     init3DCinema();
+                    const roomVideo = data.currentVideo || { url: '/videos/playlist.m3u8', title: '《復仇者聯盟4：終局之戰 加碼重映》' };
+                    loadVideoSource(roomVideo.url, roomVideo.title);
                     resize3DCinema();
                     theaterCurtainProgress = 0;
                     clearAllAvatars();
@@ -2394,14 +2920,26 @@
                     }
                 } else if (data.type === 'VIDEO_SYNC') {
                     if (data.senderId === mySessionId) return;
-                    const video = document.getElementById('videoPlayer');
                     isRemoteSync = true;
-                    if (Math.abs(video.currentTime - data.time) > 1.0 || data.syncAction === 'SEEK') {
-                        video.currentTime = data.time;
+                    if (isYoutubeMode && ytPlayer && typeof ytPlayer.seekTo === 'function') {
+                        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+                        if (Math.abs(cur - data.time) > 1.5 || data.syncAction === 'SEEK') {
+                            ytPlayer.seekTo(data.time, true);
+                        }
+                        if (data.syncAction === 'PLAY') ytPlayer.playVideo();
+                        else if (data.syncAction === 'PAUSE') ytPlayer.pauseVideo();
+                        setTimeout(() => { isRemoteSync = false; }, 600);
+                    } else {
+                        const video = document.getElementById('videoPlayer');
+                        if (Math.abs(video.currentTime - data.time) > 1.0 || data.syncAction === 'SEEK') {
+                            video.currentTime = data.time;
+                        }
+                        if (data.syncAction === 'PLAY') video.play().catch(() => {});
+                        else if (data.syncAction === 'PAUSE') video.pause();
+                        setTimeout(() => { isRemoteSync = false; }, 350);
                     }
-                    if (data.syncAction === 'PLAY') video.play().catch(() => {});
-                    else if (data.syncAction === 'PAUSE') video.pause();
-                    setTimeout(() => { isRemoteSync = false; }, 350);
+                } else if (data.type === 'VIDEO_CHANGE') {
+                    loadVideoSource(data.videoUrl, data.videoTitle);
                 }
             };
 
@@ -2552,6 +3090,165 @@
         }
         window.addEventListener('beforeunload', closeWsOnExit);
         window.addEventListener('pagehide', closeWsOnExit);
+
+        // ====== 片單搜尋 / 自訂連結換片 ======
+        async function fetchYoutubeTitle(url) {
+            try {
+                const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+                if (res.ok) {
+                    const info = await res.json();
+                    if (info && info.title) return info.title;
+                }
+            } catch (e) {}
+            return 'YouTube 同步影片';
+        }
+
+        async function searchVideos() {
+            const q = document.getElementById('videoQueryInput').value.trim();
+            const isUrl = Boolean(extractYoutubeId(q) || q.startsWith('/videos/') || q.startsWith('http://') || q.startsWith('https://'));
+
+            if (isUrl) {
+                document.getElementById('videoSearchResults').style.display = 'none';
+                if (extractYoutubeId(q)) {
+                    const ytTitle = await fetchYoutubeTitle(q);
+                    sendVideoChange(q, ytTitle);
+                } else {
+                    const title = prompt('請為這部串流影片輸入顯示片名：', '自訂串流影片') || '自訂串流影片';
+                    sendVideoChange(q, title.trim());
+                }
+                return;
+            }
+
+            const panel = document.getElementById('videoSearchResults');
+            panel.style.display = 'block';
+            panel.innerHTML = '<div style="padding:8px;color:#94a3b8;font-size:13px;">🔎 載入片單中，請稍候...</div>';
+
+            try {
+                const res = await fetch(`/api/videos/search?q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                const videos = data.videos || [];
+
+                let html = `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px 8px;border-bottom:1px solid #334155;">
+                    <span style="font-size:12px;color:#cbd5e1;">${(q || '').trim() ? '找到' : '有'} ${videos.length} 筆可於 3D 虛擬放映廳播放的內建影片</span>
+                    <button class="btn-ctrl" style="padding:2px 8px;font-size:12px;" onclick="document.getElementById('videoSearchResults').style.display='none'">✕ 關閉</button>
+                </div>`;
+
+                if (videos.length === 0) {
+                    html += '<div style="padding:12px;color:#94a3b8;font-size:13px;">找不到符合的影片，建議改用英文關鍵字（如 animation / space / classic）或直接貼上 .m3u8 / .mp4 連結。</div>';
+                } else {
+                    videos.forEach((v, idx) => {
+                        const safeTitle = (v.title || '未命名影片').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        const safeSource = (v.source || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        html += `
+                            <div class="video-result-item">
+                                <div class="video-result-meta">
+                                    <span class="video-result-title" title="${safeTitle}">${safeTitle}</span>
+                                    <span class="video-result-source">${safeSource}</span>
+                                </div>
+                                <button class="btn-ctrl" data-idx="${idx}">▶ 全房播放</button>
+                            </div>`;
+                    });
+                }
+                panel.innerHTML = html;
+                panel.querySelectorAll('button[data-idx]').forEach(btn => {
+                    btn.onclick = () => {
+                        const item = videos[parseInt(btn.dataset.idx, 10)];
+                        sendVideoChange(item.url, item.title);
+                        panel.style.display = 'none';
+                    };
+                });
+            } catch (e) {
+                panel.innerHTML = '<div style="padding:10px;color:#f87171;font-size:13px;">搜尋失敗，請稍後再試。</div>';
+            }
+        }
+
+        async function playCustomVideoUrl() {
+            const input = document.getElementById('videoQueryInput').value.trim();
+            if (!input.startsWith('/videos/') && !input.startsWith('http://') && !input.startsWith('https://')) {
+                alert('請輸入有效的影片網址（YouTube 連結、.m3u8 或 .mp4 連結）！');
+                return;
+            }
+            if (extractYoutubeId(input)) {
+                const ytTitle = await fetchYoutubeTitle(input);
+                sendVideoChange(input, ytTitle);
+                document.getElementById('videoSearchResults').style.display = 'none';
+                return;
+            }
+            const title = prompt('請為這部影片輸入顯示片名：', '自訂串流影片') || '自訂串流影片';
+            sendVideoChange(input, title.trim());
+            document.getElementById('videoSearchResults').style.display = 'none';
+        }
+
+        function sendVideoChange(videoUrl, videoTitle) {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert('尚未連線至放映室！');
+                return;
+            }
+            const qInput = document.getElementById('videoQueryInput');
+            if (qInput) qInput.value = '';
+            ws.send(JSON.stringify({
+                action: 'VIDEO_CHANGE',
+                roomId: currentRoomId,
+                videoUrl: videoUrl,
+                videoTitle: videoTitle
+            }));
+        }
+
+        // ====== Discord 揪團與內建評價 ======
+        function sendDiscordInvite() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({
+                action: 'DISCORD_INVITE',
+                roomId: currentRoomId
+            }));
+        }
+
+        let selectedFeedbackRating = 5;
+        function openFeedbackModal() {
+            document.getElementById('feedbackBackdrop').classList.add('open');
+        }
+        function closeFeedbackModal() {
+            document.getElementById('feedbackBackdrop').classList.remove('open');
+        }
+        function setFeedbackRating(score) {
+            selectedFeedbackRating = score;
+            document.querySelectorAll('#feedbackStarRow .star-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i + 1 === score);
+            });
+        }
+        async function submitFeedback() {
+            const btn = document.getElementById('submitFeedbackBtn');
+            btn.disabled = true;
+            btn.innerText = '傳送中...';
+
+            const highlights = Array.from(document.querySelectorAll('.fb-highlight:checked'))
+                .map(el => el.value)
+                .join('、') || '未勾選';
+            const wishMovie = document.getElementById('feedbackWishInput').value.trim() || '無';
+
+            try {
+                const res = await fetch('/api/feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        roomId: currentRoomId,
+                        nickname: currentUser,
+                        rating: selectedFeedbackRating,
+                        highlights: highlights,
+                        wishMovie: wishMovie
+                    })
+                });
+                const data = await res.json();
+                closeFeedbackModal();
+                document.getElementById('feedbackWishInput').value = '';
+                appendLog('系統', `⭐ ${data.message || '感謝評價，已送至 Discord！'}`, 'SYSTEM');
+            } catch (e) {
+                alert('送出評價失敗，請稍後再試。');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = '送出至 Discord';
+            }
+        }
     </script>
     <script id="bfcache-reset-guard">
         // 避免按「上一頁 (<-)」再按「下一頁 (->)」時，因瀏覽器 bfcache 還原而停在已斷線的舊房間畫面

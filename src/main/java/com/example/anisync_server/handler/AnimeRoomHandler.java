@@ -3,6 +3,7 @@ package com.example.anisync_server.handler;
 import com.example.anisync_server.manager.RoomManager;
 import com.example.anisync_server.model.AvatarState;
 import com.example.anisync_server.service.CinemaAvatarService;
+import com.example.anisync_server.service.DiscordWebhookService;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -20,11 +21,15 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
 
     private final RoomManager roomManager;
     private final CinemaAvatarService avatarService;
+    private final DiscordWebhookService discordWebhookService;
     private final Gson gson = new Gson();
 
-    public AnimeRoomHandler(RoomManager roomManager, CinemaAvatarService avatarService) {
+    public AnimeRoomHandler(RoomManager roomManager,
+                            CinemaAvatarService avatarService,
+                            DiscordWebhookService discordWebhookService) {
         this.roomManager = roomManager;
         this.avatarService = avatarService;
+        this.discordWebhookService = discordWebhookService;
     }
 
     @Override
@@ -80,11 +85,17 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                 }
 
                 AvatarState myAvatar = seatResult.getAvatar();
+                RoomManager.RoomVideoState currentVideo = roomManager.getRoomVideo(roomId);
+
+                JsonObject videoInfo = new JsonObject();
+                videoInfo.addProperty("url", currentVideo.getUrl());
+                videoInfo.addProperty("title", currentVideo.getTitle());
 
                 JsonObject initAvatarsMsg = new JsonObject();
                 initAvatarsMsg.addProperty("type", "ROOM_AVATARS");
                 initAvatarsMsg.addProperty("mySessionId", session.getId());
                 initAvatarsMsg.add("avatars", gson.toJsonTree(existingAvatars));
+                initAvatarsMsg.add("currentVideo", videoInfo);
                 if (session.isOpen()) {
                     session.sendMessage(new TextMessage(initAvatarsMsg.toString()));
                 }
@@ -101,6 +112,8 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                 roomManager.broadcastToRoom(roomId, res.toString());
 
                 broadcastUserList(roomId);
+
+                // 已關閉進房自動通知，改由使用者點擊「📣 揪團」主動推播
 
             } else if ("CHAT".equals(action)) {
                 String user = json.get("user").getAsString();
@@ -131,6 +144,40 @@ public class AnimeRoomHandler extends TextWebSocketHandler {
                 res.addProperty("syncAction", syncAction);
                 res.addProperty("time", time);
                 roomManager.broadcastToRoom(roomId, res.toString());
+
+            } else if ("VIDEO_CHANGE".equals(action)) {
+                String videoUrl = json.has("videoUrl") ? json.get("videoUrl").getAsString().trim() : "";
+                String videoTitle = json.has("videoTitle") ? json.get("videoTitle").getAsString().trim() : "自訂影片";
+                if (videoUrl.startsWith("/videos/") || videoUrl.startsWith("http://") || videoUrl.startsWith("https://")) {
+                    roomManager.setRoomVideo(roomId, videoUrl, videoTitle);
+
+                    JsonObject res = new JsonObject();
+                    res.addProperty("type", "VIDEO_CHANGE");
+                    res.addProperty("senderId", session.getId());
+                    res.addProperty("videoUrl", videoUrl);
+                    res.addProperty("videoTitle", videoTitle);
+                    roomManager.broadcastToRoom(roomId, res.toString());
+
+                    String user = (String) session.getAttributes().getOrDefault("userName", "觀眾");
+                    JsonObject sysMsg = new JsonObject();
+                    sysMsg.addProperty("type", "SYSTEM");
+                    sysMsg.addProperty("sender", "系統");
+                    sysMsg.addProperty("content", "🎬 " + user + " 已將放映影片切換為：" + videoTitle);
+                    roomManager.broadcastToRoom(roomId, sysMsg.toString());
+                }
+
+            } else if ("DISCORD_INVITE".equals(action)) {
+                String user = (String) session.getAttributes().getOrDefault("userName", "同好");
+                RoomManager.RoomVideoState currentVideo = roomManager.getRoomVideo(roomId);
+                boolean sent = discordWebhookService.notifyRoomOpened(roomId, user, currentVideo.getTitle(), false);
+
+                JsonObject sysMsg = new JsonObject();
+                sysMsg.addProperty("type", "SYSTEM");
+                sysMsg.addProperty("sender", "系統");
+                sysMsg.addProperty("content", sent
+                        ? "📣 " + user + " 已發送揪團通知到 Discord 頻道！"
+                        : "⏳ 剛剛才通知過 Discord，請過 30 秒後再試一次。");
+                roomManager.broadcastToRoom(roomId, sysMsg.toString());
             }
         } catch (Exception e) {
             e.printStackTrace();

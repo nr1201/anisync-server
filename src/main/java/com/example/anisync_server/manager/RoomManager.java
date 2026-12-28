@@ -17,11 +17,35 @@ public class RoomManager {
         ROOM_FULL
     }
 
+    public static class RoomVideoState {
+        private final String url;
+        private final String title;
+
+        public RoomVideoState(String url, String title) {
+            this.url = url;
+            this.title = title;
+        }
+
+        public String getUrl() {
+            return url;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+    }
+
+    private static final String DEFAULT_VIDEO_URL = "/videos/playlist.m3u8";
+    private static final String DEFAULT_VIDEO_TITLE = "《復仇者聯盟4：終局之戰 加碼重映》";
+
     // 房間連線管理：RoomId -> Set<WebSocketSession>
     private final Map<String, Set<WebSocketSession>> roomSessions = new ConcurrentHashMap<>();
 
     // 使用者名稱對照：RoomId -> Map<SessionId, UserName>
     private final Map<String, Map<String, String>> roomUsers = new ConcurrentHashMap<>();
+
+    // 房間當前影片狀態：RoomId -> RoomVideoState
+    private final Map<String, RoomVideoState> roomVideos = new ConcurrentHashMap<>();
 
     // 嘗試加入房間：檢查斷線殘留、暱稱重複與人數上限
     public synchronized JoinResult tryRegisterUser(String roomId, String username, WebSocketSession session, int maxCapacity) {
@@ -66,6 +90,14 @@ public class RoomManager {
         return JoinResult.SUCCESS;
     }
 
+    public RoomVideoState getRoomVideo(String roomId) {
+        return roomVideos.getOrDefault(roomId, new RoomVideoState(DEFAULT_VIDEO_URL, DEFAULT_VIDEO_TITLE));
+    }
+
+    public void setRoomVideo(String roomId, String url, String title) {
+        roomVideos.put(roomId, new RoomVideoState(url, title));
+    }
+
     public int getOnlineCount(String roomId) {
         Map<String, String> users = roomUsers.get(roomId);
         return (users != null) ? users.size() : 0;
@@ -97,6 +129,7 @@ public class RoomManager {
                 users.remove(session.getId());
                 if (users.isEmpty()) {
                     roomUsers.remove(roomId);
+                    roomVideos.remove(roomId);
                 }
             }
             System.out.printf("[Java Concurrency] 使用者 [%s] 離開房間 [%s]%n", username, roomId);
