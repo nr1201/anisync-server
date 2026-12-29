@@ -33,7 +33,7 @@ public class VideoSearchController {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
-    // 以下皆為確定支援 CORS 投影進 Three.js 3D 大銀幕的串流連結
+    // 以下皆為確定支援 CORS 投影進 Three.js 3D 虛擬放映廳的串流連結
     private static final List<Map<String, String>> CURATED_VIDEOS = List.of(
             Map.of(
                     "title", "《復仇者聯盟4：終局之戰 加碼重映》預告片 (HLS)",

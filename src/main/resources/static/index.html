@@ -1101,13 +1101,13 @@
 
         <div class="main-layout">
             <div class="video-section">
-                <!-- 隱藏在背景的 HLS video（驅動 3D 大銀幕畫面） -->
+                <!-- 隱藏在背景的 HLS video（驅動 3D 虛擬放映廳畫面） -->
                 <video id="videoPlayer" playsinline crossorigin="anonymous"></video>
 
                 <!-- 片單搜尋與連結換片列 -->
                 <div class="video-picker-bar">
                     <input type="text" id="videoQueryInput" autocomplete="off"
-                           placeholder="輸入關鍵字搜尋（如 space / anime）或貼上 YouTube / .m3u8 / .mp4 連結..."
+                           placeholder="輸入關鍵字搜尋內建影片，或貼上 YouTube 連結..."
                            onkeydown="if(event.key === 'Enter' && !event.isComposing) searchVideos()">
                     <button class="btn-ctrl" onclick="searchVideos()">🔎 搜尋片單</button>
                     <div id="videoSearchResults" class="video-results-panel" style="display:none;"></div>
@@ -1129,7 +1129,7 @@
                     </div>
                 </div>
 
-                <!-- 3D 虛擬放映廳（影片直接在大銀幕播放） -->
+                <!-- 3D 虛擬放映廳（影片直接在 3D 虛擬放映廳播放） -->
                 <div class="cinema-3d-wrapper">
                     <div class="cinema-3d-header">
                         <span class="cinema-3d-title" id="theaterModeTitle">3D 虛擬放映廳</span>
@@ -1782,7 +1782,7 @@
             const btnFullscreen = document.getElementById('btn3dFullscreen');
 
             if (ytId) {
-                // === YouTube 同步模式（預設直接嵌進 3D 虛擬電影院銀幕，可縮放與全螢幕） ===
+                // === YouTube 同步模式（預設直接嵌進 3D 虛擬放映廳，可縮放與全螢幕） ===
                 isYoutubeMode = true;
                 if (btnWave) btnWave.style.display = 'none';
                 if (btnJump) btnJump.style.display = 'none';
@@ -1832,7 +1832,7 @@
                     }
                 }, 500);
             } else {
-                // === 切換回 3D 電影院大銀幕模式 ===
+                // === 切換回 3D 虛擬放映廳模式 ===
                 isYoutubeMode = false;
                 ytPointerPassThrough = false;
                 if (renderer && renderer.domElement) renderer.domElement.style.pointerEvents = 'auto';
@@ -1865,11 +1865,6 @@
                     hlsInstance.loadSource(currentVideoUrl);
                     hlsInstance.attachMedia(video);
                 } else {
-                    video.onerror = function() {
-                        if (currentVideoUrl && !currentVideoUrl.includes('.m3u8')) {
-                            appendLog('系統', '⚠️ 此影片網址不支援跨域投影至 3D 銀幕，建議改用片單或貼上 YouTube 連結。', 'SYSTEM');
-                        }
-                    };
                     video.src = currentVideoUrl;
                     video.load();
                 }
@@ -2241,7 +2236,7 @@
             stageTrim.position.set(0, 0.48, -4.56);
             scene.add(stageTrim);
 
-            // 3D 大銀幕（抬高至 y = 4.0）
+            // 3D 虛擬放映廳（抬高至 y = 4.0）
             const videoEl = document.getElementById('videoPlayer');
             const videoTex = new THREE.VideoTexture(videoEl);
             videoTex.minFilter = THREE.LinearFilter;
@@ -3162,8 +3157,7 @@
                     const ytTitle = await fetchYoutubeTitle(q);
                     sendVideoChange(q, ytTitle);
                 } else {
-                    const title = prompt('請為這部串流影片輸入顯示片名：', '自訂串流影片') || '自訂串流影片';
-                    sendVideoChange(q, title.trim());
+                    alert('請貼上 YouTube 連結，或使用內建的三部影片！');
                 }
                 return;
             }
@@ -3183,7 +3177,7 @@
                 </div>`;
 
                 if (videos.length === 0) {
-                    html += '<div style="padding:12px;color:#94a3b8;font-size:13px;">找不到符合的影片，建議改用英文關鍵字（如 animation / space / classic）或直接貼上 .m3u8 / .mp4 連結。</div>';
+                    html += '<div style="padding:12px;color:#94a3b8;font-size:13px;">找不到符合的影片，建議改用英文關鍵字（如 animation / space / classic），或直接貼上 YouTube 連結、使用內建的三部影片。</div>';
                 } else {
                     videos.forEach((v, idx) => {
                         const safeTitle = (v.title || '未命名影片').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -3213,19 +3207,13 @@
 
         async function playCustomVideoUrl() {
             const input = document.getElementById('videoQueryInput').value.trim();
-            if (!input.startsWith('/videos/') && !input.startsWith('http://') && !input.startsWith('https://')) {
-                alert('請輸入有效的影片網址（YouTube 連結、.m3u8 或 .mp4 連結）！');
-                return;
-            }
             if (extractYoutubeId(input)) {
                 const ytTitle = await fetchYoutubeTitle(input);
                 sendVideoChange(input, ytTitle);
                 document.getElementById('videoSearchResults').style.display = 'none';
                 return;
             }
-            const title = prompt('請為這部影片輸入顯示片名：', '自訂串流影片') || '自訂串流影片';
-            sendVideoChange(input, title.trim());
-            document.getElementById('videoSearchResults').style.display = 'none';
+            alert('請貼上 YouTube 連結，或使用內建的三部影片！');
         }
 
         function sendVideoChange(videoUrl, videoTitle) {
