@@ -1137,7 +1137,7 @@
                             <button class="btn-3d" id="btn3dWave" onclick="sendAvatarAction('WAVE')">👋 揮手</button>
                             <button class="btn-3d" id="btn3dJump" onclick="sendAvatarAction('JUMP')">🎉 跳躍歡呼</button>
                             <button class="btn-3d" id="btn3dReset" onclick="reset3DCamera()">🎥 重設視角</button>
-                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" onclick="toggleYoutube3DMode()">📺 切換平面模式</button>
+                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" onclick="toggleYoutube3DMode()">切回youtube撥放</button>
                             <button class="btn-3d" id="btn3dFullscreen" onclick="toggleTheaterFullscreen()">⛶ 全螢幕</button>
                         </div>
                     </div>
@@ -1789,7 +1789,7 @@
                 if (btnReset) btnReset.style.display = 'none';
                 if (btnYtSwitch) {
                     btnYtSwitch.style.display = 'inline-block';
-                    btnYtSwitch.innerText = youtubeIn3D ? '📺 切換平面模式' : '🎬 嵌回 3D 銀幕';
+                    btnYtSwitch.innerText = youtubeIn3D ? '切回youtube撥放' : '切回3D虛擬放映廳';
                 }
 
                 if (youtubeIn3D && threeInitialized && cssRenderer && cssYtObject && cinemaScreenMesh) {
@@ -1811,7 +1811,7 @@
                     if (boxYt) boxYt.style.display = 'block';
                     if (btnYtInteract) btnYtInteract.style.display = 'none';
                     if (btnFullscreen) btnFullscreen.style.display = 'none';
-                    if (modeTitle) modeTitle.innerText = '📺 YouTube 平面同步模式';
+                    if (modeTitle) modeTitle.innerText = 'YouTube 模式';
                 }
 
                 if (ytApiLoaded || (window.YT && window.YT.Player)) {
@@ -2979,6 +2979,56 @@
         let isLeavingRoom = false;
         let leaveFallbackTimer = null;
 
+        function cleanupMediaOnLeave() {
+            if (typeof ytSyncTimer !== 'undefined' && ytSyncTimer) {
+                clearInterval(ytSyncTimer);
+                ytSyncTimer = null;
+            }
+            if (typeof pendingYoutubeId !== 'undefined') pendingYoutubeId = null;
+
+            if (typeof ytPlayer !== 'undefined' && ytPlayer) {
+                try { if (typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo(); } catch (e) {}
+                try { if (typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo(); } catch (e) {}
+                try { if (typeof ytPlayer.destroy === 'function') ytPlayer.destroy(); } catch (e) {}
+                ytPlayer = null;
+            }
+
+            if (typeof yt3dHostEl !== 'undefined' && yt3dHostEl) {
+                yt3dHostEl.innerHTML = '';
+            }
+            const boxYt = document.getElementById('youtubePlayerBox');
+            if (boxYt) {
+                boxYt.innerHTML = '<div id="ytPlayerMount"></div>';
+                boxYt.style.display = 'none';
+            }
+            document.querySelectorAll('iframe[src*="youtube.com"], iframe[src*="youtu.be"], iframe[src*="youtube-nocookie.com"]').forEach(el => {
+                try { el.src = 'about:blank'; } catch (e) {}
+                el.remove();
+            });
+
+            if (typeof isYoutubeMode !== 'undefined') isYoutubeMode = false;
+            if (typeof ytPointerPassThrough !== 'undefined') ytPointerPassThrough = false;
+            if (typeof renderer !== 'undefined' && renderer && renderer.domElement) {
+                renderer.domElement.style.pointerEvents = 'auto';
+            }
+            if (typeof cssYtObject !== 'undefined' && cssYtObject) cssYtObject.visible = false;
+            if (typeof cssRenderer !== 'undefined' && cssRenderer) cssRenderer.domElement.style.display = 'none';
+            if (typeof cinemaScreenMesh !== 'undefined' && cinemaScreenMesh && typeof cinemaVideoMat !== 'undefined' && cinemaVideoMat) {
+                cinemaScreenMesh.material = cinemaVideoMat;
+            }
+
+            if (typeof hlsInstance !== 'undefined' && hlsInstance) {
+                try { hlsInstance.destroy(); } catch (e) {}
+                hlsInstance = null;
+            }
+            const video = document.getElementById('videoPlayer');
+            if (video) {
+                try { video.pause(); } catch (e) {}
+                video.removeAttribute('src');
+                video.load();
+            }
+        }
+
         function leaveRoom() {
             if (isLeavingRoom) {
                 finishLeaveRoom();
@@ -2993,11 +3043,11 @@
                 ws = null;
             }
 
-            const video = document.getElementById('videoPlayer');
-            video.pause();
+            cleanupMediaOnLeave();
 
             const myAv = mySessionId ? avatarMap.get(mySessionId) : null;
-            if (myAv && threeInitialized && document.getElementById('theaterView').style.display !== 'none') {
+            const box3d = document.getElementById('cinema3dCanvasBox');
+            if (myAv && threeInitialized && document.getElementById('theaterView').style.display !== 'none' && (!box3d || box3d.style.display !== 'none')) {
                 startAvatarLeave(mySessionId);
                 appendLog("系統", "正在走出放映室...（再次點擊「離開房間」可立即返回大廳）", "SYSTEM");
                 leaveFallbackTimer = setTimeout(() => {
@@ -3015,8 +3065,7 @@
             }
             isLeavingRoom = false;
 
-            const video = document.getElementById('videoPlayer');
-            video.pause();
+            cleanupMediaOnLeave();
             setTheaterHouseLights(true);
             houseLightLevel = 1.0;
             clearAllAvatars();

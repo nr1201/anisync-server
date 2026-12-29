@@ -18,6 +18,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web:3.2.0'
     implementation 'org.springframework.boot:spring-boot-starter-websocket:3.2.0'
     implementation 'com.google.code.gson:gson:2.10.1'
+    implementation('net.dv8tion:JDA:5.0.0') {
+        exclude module: 'opus-java'
+    }
     testImplementation 'org.springframework.boot:spring-boot-starter-test:3.2.0'
 }
 

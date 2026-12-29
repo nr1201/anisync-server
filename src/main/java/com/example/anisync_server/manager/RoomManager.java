@@ -98,6 +98,17 @@ public class RoomManager {
         roomVideos.put(roomId, new RoomVideoState(url, title));
     }
 
+    public List<String> getActiveRoomIds() {
+        List<String> active = new ArrayList<>();
+        for (Map.Entry<String, Map<String, String>> entry : roomUsers.entrySet()) {
+            if (entry.getValue() != null && !entry.getValue().isEmpty()) {
+                active.add(entry.getKey());
+            }
+        }
+        Collections.sort(active);
+        return active;
+    }
+
     public int getOnlineCount(String roomId) {
         Map<String, String> users = roomUsers.get(roomId);
         return (users != null) ? users.size() : 0;

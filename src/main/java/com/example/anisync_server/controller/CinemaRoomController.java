@@ -1,5 +1,6 @@
 package com.example.anisync_server.controller;
 
+import com.example.anisync_server.manager.RoomManager;
 import com.example.anisync_server.model.AvatarState;
 import com.example.anisync_server.service.CinemaAvatarService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,9 +15,32 @@ import java.util.*;
 public class CinemaRoomController {
 
     private final CinemaAvatarService avatarService;
+    private final RoomManager roomManager;
 
-    public CinemaRoomController(CinemaAvatarService avatarService) {
+    public CinemaRoomController(CinemaAvatarService avatarService, RoomManager roomManager) {
         this.avatarService = avatarService;
+        this.roomManager = roomManager;
+    }
+
+    @GetMapping
+    public Map<String, Object> getActiveRooms() {
+        List<Map<String, Object>> rooms = new ArrayList<>();
+        for (String roomId : roomManager.getActiveRoomIds()) {
+            RoomManager.RoomVideoState video = roomManager.getRoomVideo(roomId);
+            Map<String, Object> info = new LinkedHashMap<>();
+            info.put("roomId", roomId);
+            info.put("onlineCount", roomManager.getOnlineCount(roomId));
+            info.put("maxSeats", CinemaAvatarService.MAX_SEATS);
+            info.put("users", roomManager.getUserList(roomId));
+            info.put("videoTitle", video.getTitle());
+            info.put("videoUrl", video.getUrl());
+            rooms.add(info);
+        }
+
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("activeRoomCount", rooms.size());
+        response.put("rooms", rooms);
+        return response;
     }
 
     @GetMapping("/{roomId}/seats")
