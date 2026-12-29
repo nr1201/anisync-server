@@ -1137,7 +1137,7 @@
                             <button class="btn-3d" id="btn3dWave" onclick="sendAvatarAction('WAVE')">👋 揮手</button>
                             <button class="btn-3d" id="btn3dJump" onclick="sendAvatarAction('JUMP')">🎉 跳躍歡呼</button>
                             <button class="btn-3d" id="btn3dReset" onclick="reset3DCamera()">🎥 重設視角</button>
-                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" onclick="toggleYoutube3DMode()">切回youtube撥放</button>
+                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" onclick="toggleYoutube3DMode()">切回youtube播放</button>
                             <button class="btn-3d" id="btn3dFullscreen" onclick="toggleTheaterFullscreen()">⛶ 全螢幕</button>
                         </div>
                     </div>
@@ -1789,7 +1789,7 @@
                 if (btnReset) btnReset.style.display = 'none';
                 if (btnYtSwitch) {
                     btnYtSwitch.style.display = 'inline-block';
-                    btnYtSwitch.innerText = youtubeIn3D ? '切回youtube撥放' : '切回3D虛擬放映廳';
+                    btnYtSwitch.innerText = youtubeIn3D ? '切回youtube播放' : '切回3D虛擬放映廳';
                 }
 
                 if (youtubeIn3D && threeInitialized && cssRenderer && cssYtObject && cinemaScreenMesh) {
