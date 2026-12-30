@@ -733,16 +733,25 @@
         }
     
         /* ===== Discord Activity 內嵌視窗專用調整（不影響原本網頁） ===== */
+        html.discord-activity,
+        html.discord-activity body {
+            height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+            justify-content: flex-start;
+        }
         html.discord-activity #lobbyView {
             height: 100vh;
             min-height: 100vh;
             max-height: 100vh;
-            padding: 32px 16px 12px;
+            padding: 58px 16px 96px;
             overflow: hidden;
         }
         html.discord-activity .lobby-card {
             padding: 16px 22px;
             transform-origin: center center;
+            position: relative;
+            z-index: 20;
         }
         html.discord-activity .lobby-title {
             font-size: 20px;
@@ -783,6 +792,77 @@
         html.discord-activity button.btn-primary {
             padding: 10px;
             font-size: 14px;
+        }
+
+        /* 進房後 3D 放映廳自適應（避開 Discord 頂部標題與底部頭像列，消除右側滑桿） */
+        html.discord-activity #theaterView {
+            height: 100vh;
+            max-height: 100vh;
+            padding: 58px 16px 86px;
+            overflow: hidden;
+        }
+        html.discord-activity #theaterView .top-bar {
+            margin-bottom: 8px;
+            gap: 8px;
+        }
+        html.discord-activity #theaterView .top-bar h1 {
+            font-size: 16px;
+        }
+        html.discord-activity #theaterView .main-layout {
+            flex: 1;
+            min-height: 0;
+            gap: 12px;
+        }
+        html.discord-activity #theaterView .video-section {
+            flex: 1 1 68%;
+            min-height: 0;
+            gap: 8px;
+        }
+        html.discord-activity #theaterView .video-picker-bar {
+            margin-bottom: 0;
+        }
+        html.discord-activity #theaterView .timeline-bar {
+            padding: 7px 12px;
+        }
+        html.discord-activity #theaterView .cinema-3d-wrapper {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        html.discord-activity #theaterView .cinema-3d-header {
+            padding: 7px 12px;
+        }
+        html.discord-activity #theaterView #cinema3dCanvasBox,
+        html.discord-activity #theaterView #youtubePlayerBox {
+            flex: 1;
+            min-height: 0;
+            height: auto !important;
+        }
+        html.discord-activity #theaterView .chat-card {
+            min-width: 260px;
+            padding: 12px;
+            max-height: none;
+            height: 100%;
+            min-height: 0;
+        }
+        html.discord-activity #theaterView .chat-header {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+        }
+        html.discord-activity #theaterView .chat-header h2 {
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+        html.discord-activity #theaterView #chatBox {
+            min-height: 0;
+            margin-bottom: 8px;
+            padding: 8px;
+        }
+        @media (max-width: 760px) {
+            html.discord-activity #theaterView {
+                overflow-y: auto;
+            }
         }
     </style>
     <style>
@@ -3406,7 +3486,7 @@
                 if (!lobbyView || !card || lobbyView.style.display === 'none') return;
 
                 card.style.transform = 'none';
-                const availH = window.innerHeight - 44;
+                const availH = window.innerHeight - 160;
                 const availW = window.innerWidth - 32;
                 const cardH = card.offsetHeight;
                 const cardW = card.offsetWidth;
@@ -3420,6 +3500,12 @@
 
             fitDiscordLobbyCard();
             window.addEventListener('resize', fitDiscordLobbyCard);
+            const nameInput = document.getElementById('userName');
+            if (nameInput) {
+                nameInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter' && !e.isComposing) joinRoom();
+                });
+            }
 
             try {
                 const res = await fetch('/api/config/discord');
