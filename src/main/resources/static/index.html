@@ -873,6 +873,27 @@
                 overflow-y: auto;
             }
         }
+        .cinema-3d-wrapper.discord-pseudo-fs {
+            position: fixed !important;
+            top: 56px !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            width: 100vw !important;
+            height: calc(100vh - 56px) !important;
+            z-index: 9999 !important;
+            border-radius: 0 !important;
+            border: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+            background: #07080d !important;
+        }
+        .cinema-3d-wrapper.discord-pseudo-fs #cinema3dCanvasBox,
+        .cinema-3d-wrapper.discord-pseudo-fs #youtubePlayerBox {
+            flex: 1 !important;
+            height: auto !important;
+            min-height: 0 !important;
+        }
     </style>
     <style>
         .avatar-preview-section {
@@ -2625,9 +2646,23 @@
         function toggleTheaterFullscreen() {
             const wrapper = document.querySelector('.cinema-3d-wrapper');
             if (!wrapper) return;
+            if (window.isDiscordActivity) {
+                wrapper.classList.toggle('discord-pseudo-fs');
+                handleFullscreenChange();
+                return;
+            }
             if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-                if (wrapper.requestFullscreen) wrapper.requestFullscreen();
-                else if (wrapper.webkitRequestFullscreen) wrapper.webkitRequestFullscreen();
+                if (wrapper.requestFullscreen) {
+                    Promise.resolve(wrapper.requestFullscreen()).catch(() => {
+                        wrapper.classList.add('discord-pseudo-fs');
+                        handleFullscreenChange();
+                    });
+                } else if (wrapper.webkitRequestFullscreen) {
+                    wrapper.webkitRequestFullscreen();
+                } else {
+                    wrapper.classList.add('discord-pseudo-fs');
+                    handleFullscreenChange();
+                }
             } else {
                 if (document.exitFullscreen) document.exitFullscreen();
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
@@ -2635,8 +2670,9 @@
         }
 
         function handleFullscreenChange() {
+            const wrapper = document.querySelector('.cinema-3d-wrapper');
             const btn = document.getElementById('btn3dFullscreen');
-            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || (wrapper && wrapper.classList.contains('discord-pseudo-fs')));
             if (btn) btn.innerText = isFs ? '🗗 退出全螢幕' : '⛶ 全螢幕';
             setTimeout(() => {
                 if (typeof resize3DCinema === 'function') resize3DCinema();
@@ -2644,6 +2680,15 @@
         }
         document.addEventListener('fullscreenchange', handleFullscreenChange);
         document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                const wrapper = document.querySelector('.cinema-3d-wrapper.discord-pseudo-fs');
+                if (wrapper) {
+                    wrapper.classList.remove('discord-pseudo-fs');
+                    handleFullscreenChange();
+                }
+            }
+        });
 
         function toggleYtPointerMode() {
             if (!renderer || !renderer.domElement) return;
