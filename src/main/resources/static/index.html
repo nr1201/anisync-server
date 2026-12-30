@@ -2874,24 +2874,32 @@
             const color = myAvatarConfig.color || '#4ecdc4';
 
             if (!user) {
-                alert("請填寫您的使用者暱稱！");
+                if (window.isDiscordActivity) {
+                    showSeatNotice("⚠️ 請填寫您的使用者暱稱！");
+                } else {
+                    alert("請填寫您的使用者暱稱！");
+                }
                 document.getElementById('userName').focus();
                 return;
             }
 
-            if (selectedSeatIndex === null) {
+            if (selectedSeatIndex === null && !window.isDiscordActivity) {
                 if (!confirm("您尚未選擇座位，請問是否需要自動選位？")) {
                     return;
                 }
             }
 
+            hideSeatNotice();
             const joinBtn = document.getElementById('joinBtn');
             joinBtn.disabled = true;
+            joinBtn.innerText = "連線中...";
             manualLeave = false;
 
             const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             const host = window.location.host;
-            ws = new WebSocket(`${wsProtocol}//${host}/ws/room`);
+            const wsUrl = `${wsProtocol}//${host}/ws/room`;
+            console.log('[WS] connecting:', wsUrl);
+            ws = new WebSocket(wsUrl);
 
             ws.onopen = function() {
                 const joinPayload = {
@@ -2925,7 +2933,11 @@
                     selectedSeatIndex = null;
                     updateSelectedSeatBadge();
                     fetchRoomSeats();
-                    alert(data.message || "已經使用過暱稱！");
+                    if (window.isDiscordActivity) {
+                        showSeatNotice("⚠️ " + (data.message || "已經使用過暱稱！"));
+                    } else {
+                        alert(data.message || "已經使用過暱稱！");
+                    }
                     document.getElementById('userName').focus();
                     return;
                 }
@@ -2999,9 +3011,14 @@
                 }
             };
 
-            ws.onerror = function() {
+            ws.onerror = function(err) {
+                console.error('[WS] onerror:', wsUrl, err);
                 if (document.getElementById('lobbyView').style.display !== 'none') {
-                    alert("無法連線到放映室伺服器，請確認後端是否正常運作。");
+                    if (window.isDiscordActivity) {
+                        showSeatNotice(`❌ WebSocket 連線錯誤 (${wsUrl})`);
+                    } else {
+                        alert("無法連線到放映室伺服器，請確認後端是否正常運作。");
+                    }
                     joinBtn.disabled = false;
                     joinBtn.innerText = "進入放映室";
                 } else {
@@ -3009,8 +3026,12 @@
                 }
             };
 
-            ws.onclose = function() {
+            ws.onclose = function(ev) {
+                console.warn('[WS] onclose:', ev.code, ev.reason);
                 if (document.getElementById('lobbyView').style.display !== 'none') {
+                    if (window.isDiscordActivity && !manualLeave) {
+                        showSeatNotice(`❌ 連線中斷 (code: ${ev.code}${ev.reason ? ', ' + ev.reason : ''}) | ${wsUrl}`);
+                    }
                     joinBtn.disabled = false;
                     joinBtn.innerText = "進入放映室";
                     return;
