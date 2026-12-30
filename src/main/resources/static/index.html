@@ -8,7 +8,16 @@
     <script src="/vendor/three.min.js"></script>
     <script src="/vendor/OrbitControls.js"></script>
     <script src="/vendor/CSS3DRenderer.js"></script>
-    <script src="https://www.youtube.com/iframe_api"></script>
+    <script id="youtube-api-loader">
+        (function () {
+            var p = new URLSearchParams(window.location.search);
+            if (!(p.has('frame_id') && p.has('instance_id'))) {
+                var s = document.createElement('script');
+                s.src = 'https://www.youtube.com/iframe_api';
+                document.head.appendChild(s);
+            }
+        })();
+    </script>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -1127,55 +1136,55 @@
                 <canvas id="lobbyAvatarCanvas" width="120" height="128"></canvas>
                 <div class="avatar-custom-panel">
                     <div class="avatar-tabs">
-                        <button type="button" class="avatar-tab-btn active" onclick="switchAvatarTab('shirt', this)">上衣</button>
-                        <button type="button" class="avatar-tab-btn" onclick="switchAvatarTab('hair', this)">髮型</button>
-                        <button type="button" class="avatar-tab-btn" onclick="switchAvatarTab('pants', this)">褲子</button>
+                        <button type="button" class="avatar-tab-btn active" data-csp-click="switchAvatarTab" data-csp-arg="shirt">上衣</button>
+                        <button type="button" class="avatar-tab-btn" data-csp-click="switchAvatarTab" data-csp-arg="hair">髮型</button>
+                        <button type="button" class="avatar-tab-btn" data-csp-click="switchAvatarTab" data-csp-arg="pants">褲子</button>
                     </div>
 
                     <!-- 分頁 1：上衣顏色 -->
                     <div class="avatar-tab-pane active" id="pane-shirt">
                         <div class="carousel-label" style="font-size:12px; color:#cbd5e1;">選擇上衣顏色</div>
                         <div class="preset-swatch-row" id="shirtSwatchRow">
-                            <button type="button" class="preset-dot active" style="background:#4ecdc4;" onclick="selectPresetColor('#4ecdc4', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#ff6b6b;" onclick="selectPresetColor('#ff6b6b', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#facc15;" onclick="selectPresetColor('#facc15', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#a78bfa;" onclick="selectPresetColor('#a78bfa', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#38bdf8;" onclick="selectPresetColor('#38bdf8', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#f472b6;" onclick="selectPresetColor('#f472b6', this)"></button>
+                            <button type="button" class="preset-dot active" style="background:#4ecdc4;" data-csp-click="selectPresetColor" data-csp-arg="#4ecdc4"></button>
+                            <button type="button" class="preset-dot" style="background:#ff6b6b;" data-csp-click="selectPresetColor" data-csp-arg="#ff6b6b"></button>
+                            <button type="button" class="preset-dot" style="background:#facc15;" data-csp-click="selectPresetColor" data-csp-arg="#facc15"></button>
+                            <button type="button" class="preset-dot" style="background:#a78bfa;" data-csp-click="selectPresetColor" data-csp-arg="#a78bfa"></button>
+                            <button type="button" class="preset-dot" style="background:#38bdf8;" data-csp-click="selectPresetColor" data-csp-arg="#38bdf8"></button>
+                            <button type="button" class="preset-dot" style="background:#f472b6;" data-csp-click="selectPresetColor" data-csp-arg="#f472b6"></button>
                         </div>
                     </div>
 
                     <!-- 分頁 2：髮型滑動切換 + 固定髮色 -->
                     <div class="avatar-tab-pane" id="pane-hair">
                         <div class="style-carousel">
-                            <button type="button" class="carousel-arrow" onclick="cycleHair(-1)">◀</button>
+                            <button type="button" class="carousel-arrow" data-csp-click="cycleHair" data-csp-arg="-1">◀</button>
                             <span class="carousel-label" id="hairStyleLabel">短髮 (1/5)</span>
-                            <button type="button" class="carousel-arrow" onclick="cycleHair(1)">▶</button>
+                            <button type="button" class="carousel-arrow" data-csp-click="cycleHair" data-csp-arg="1">▶</button>
                         </div>
                         <div class="preset-swatch-row" id="hairSwatchRow">
-                            <button type="button" class="preset-dot active" style="background:#1e1b18;" onclick="selectHairColor('#1e1b18', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#6b4423;" onclick="selectHairColor('#6b4423', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#eab308;" onclick="selectHairColor('#eab308', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#b91c1c;" onclick="selectHairColor('#b91c1c', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#e2e8f0;" onclick="selectHairColor('#e2e8f0', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#3b82f6;" onclick="selectHairColor('#3b82f6', this)"></button>
+                            <button type="button" class="preset-dot active" style="background:#1e1b18;" data-csp-click="selectHairColor" data-csp-arg="#1e1b18"></button>
+                            <button type="button" class="preset-dot" style="background:#6b4423;" data-csp-click="selectHairColor" data-csp-arg="#6b4423"></button>
+                            <button type="button" class="preset-dot" style="background:#eab308;" data-csp-click="selectHairColor" data-csp-arg="#eab308"></button>
+                            <button type="button" class="preset-dot" style="background:#b91c1c;" data-csp-click="selectHairColor" data-csp-arg="#b91c1c"></button>
+                            <button type="button" class="preset-dot" style="background:#e2e8f0;" data-csp-click="selectHairColor" data-csp-arg="#e2e8f0"></button>
+                            <button type="button" class="preset-dot" style="background:#3b82f6;" data-csp-click="selectHairColor" data-csp-arg="#3b82f6"></button>
                         </div>
                     </div>
 
                     <!-- 分頁 3：褲子款式滑動切換 + 固定褲色 -->
                     <div class="avatar-tab-pane" id="pane-pants">
                         <div class="style-carousel">
-                            <button type="button" class="carousel-arrow" onclick="cyclePants(-1)">◀</button>
+                            <button type="button" class="carousel-arrow" data-csp-click="cyclePants" data-csp-arg="-1">◀</button>
                             <span class="carousel-label" id="pantsStyleLabel">長褲 (1/3)</span>
-                            <button type="button" class="carousel-arrow" onclick="cyclePants(1)">▶</button>
+                            <button type="button" class="carousel-arrow" data-csp-click="cyclePants" data-csp-arg="1">▶</button>
                         </div>
                         <div class="preset-swatch-row" id="pantsSwatchRow">
-                            <button type="button" class="preset-dot active" style="background:#334155;" onclick="selectPantsColor('#334155', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#1d4ed8;" onclick="selectPantsColor('#1d4ed8', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#111827;" onclick="selectPantsColor('#111827', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#92400e;" onclick="selectPantsColor('#92400e', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#7f1d1d;" onclick="selectPantsColor('#7f1d1d', this)"></button>
-                            <button type="button" class="preset-dot" style="background:#cbd5e1;" onclick="selectPantsColor('#cbd5e1', this)"></button>
+                            <button type="button" class="preset-dot active" style="background:#334155;" data-csp-click="selectPantsColor" data-csp-arg="#334155"></button>
+                            <button type="button" class="preset-dot" style="background:#1d4ed8;" data-csp-click="selectPantsColor" data-csp-arg="#1d4ed8"></button>
+                            <button type="button" class="preset-dot" style="background:#111827;" data-csp-click="selectPantsColor" data-csp-arg="#111827"></button>
+                            <button type="button" class="preset-dot" style="background:#92400e;" data-csp-click="selectPantsColor" data-csp-arg="#92400e"></button>
+                            <button type="button" class="preset-dot" style="background:#7f1d1d;" data-csp-click="selectPantsColor" data-csp-arg="#7f1d1d"></button>
+                            <button type="button" class="preset-dot" style="background:#cbd5e1;" data-csp-click="selectPantsColor" data-csp-arg="#cbd5e1"></button>
                         </div>
                     </div>
                 </div>
@@ -1189,7 +1198,7 @@
             <div class="input-group">
                 <label for="userName">使用者暱稱：</label>
                 <input type="text" id="userName" value="" placeholder="請輸入您的暱稱..."
-                       onkeydown="if(event.key === 'Enter' && !event.isComposing) joinRoom()">
+                       data-csp-enter="joinRoom">
             </div>
 
             <!-- 座位篩選與選位器 -->
@@ -1200,11 +1209,11 @@
                 </div>
 
                 <div class="seat-filter-bar">
-                    <button type="button" class="seat-filter-btn active" onclick="setSeatRowFilter('ALL', this)">全部</button>
-                    <button type="button" class="seat-filter-btn" onclick="setSeatRowFilter('0', this)">A 排・前排</button>
-                    <button type="button" class="seat-filter-btn" onclick="setSeatRowFilter('1', this)">B 排・階梯</button>
-                    <button type="button" class="seat-filter-btn" onclick="setSeatRowFilter('2', this)">C 排・高排</button>
-                    <button type="button" class="seat-filter-btn toggle-empty" id="onlyEmptyToggleBtn" onclick="toggleOnlyEmptySeats()">只看空位</button>
+                    <button type="button" class="seat-filter-btn active" data-csp-click="setSeatRowFilter" data-csp-arg="ALL">全部</button>
+                    <button type="button" class="seat-filter-btn" data-csp-click="setSeatRowFilter" data-csp-arg="0">A 排・前排</button>
+                    <button type="button" class="seat-filter-btn" data-csp-click="setSeatRowFilter" data-csp-arg="1">B 排・階梯</button>
+                    <button type="button" class="seat-filter-btn" data-csp-click="setSeatRowFilter" data-csp-arg="2">C 排・高排</button>
+                    <button type="button" class="seat-filter-btn toggle-empty" id="onlyEmptyToggleBtn" data-csp-click="toggleOnlyEmptySeats">只看空位</button>
                 </div>
 
                 <div class="screen-indicator">螢幕方向（SCREEN）</div>
@@ -1224,7 +1233,7 @@
                 <div class="seat-picker-notice" id="seatPickerNotice"></div>
             </div>
 
-            <button class="btn-primary" id="joinBtn" onclick="joinRoom()">進入放映室</button>
+            <button class="btn-primary" id="joinBtn" data-csp-click="joinRoom">進入放映室</button>
         </div>
     </div>
 
@@ -1234,9 +1243,9 @@
             <h1 id="movieHeaderTitle">🎬 《復仇者聯盟4：終局之戰 加碼重映》</h1>
             <div class="room-actions">
                 <span class="room-tag" id="currentRoomTag">放映室 1101</span>
-                <button class="btn-discord" onclick="sendDiscordInvite()">📣 揪團</button>
-                <button class="btn-feedback" onclick="openFeedbackModal()">⭐ 評價</button>
-                <button class="btn-leave" onclick="leaveRoom()">離開放映室</button>
+                <button class="btn-discord" data-csp-click="sendDiscordInvite">📣 揪團</button>
+                <button class="btn-feedback" data-csp-click="openFeedbackModal">⭐ 評價</button>
+                <button class="btn-leave" data-csp-click="leaveRoom">離開放映室</button>
             </div>
         </div>
 
@@ -1249,22 +1258,22 @@
                 <div class="video-picker-bar">
                     <input type="text" id="videoQueryInput" autocomplete="off"
                            placeholder="輸入關鍵字搜尋內建影片，或貼上 YouTube 連結..."
-                           onkeydown="if(event.key === 'Enter' && !event.isComposing) searchVideos()">
-                    <button class="btn-ctrl" onclick="searchVideos()">🔎 搜尋片單</button>
+                           data-csp-enter="searchVideos">
+                    <button class="btn-ctrl" data-csp-click="searchVideos">🔎 搜尋片單</button>
                     <div id="videoSearchResults" class="video-results-panel" style="display:none;"></div>
                 </div>
 
                 <!-- 上方只保留時間軸與播放控制列 -->
                 <div class="timeline-bar">
-                    <button class="btn-ctrl" id="playPauseBtn" onclick="togglePlayPause()">▶ 播放</button>
+                    <button class="btn-ctrl" id="playPauseBtn" data-csp-click="togglePlayPause">▶ 播放</button>
                     <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0">
                     <span class="time-display" id="timeDisplay">00:00 / 00:00</span>
                     <div class="volume-control" id="volumeControl">
-                        <button class="btn-ctrl" id="muteBtn" onclick="toggleVolumePopup(event)">🔊</button>
-                        <div class="volume-popover" id="volumePopover" onclick="event.stopPropagation()">
+                        <button class="btn-ctrl" id="muteBtn" data-csp-click="toggleVolumePopup">🔊</button>
+                        <div class="volume-popover" id="volumePopover" data-csp-stop="1">
                             <span class="volume-text" id="volumeText">50%</span>
                             <div class="volume-slider-wrap">
-                                <input type="range" id="volumeBar" min="0" max="1" step="0.01" value="0.5" oninput="onVolumeChange(this.value)">
+                                <input type="range" id="volumeBar" min="0" max="1" step="0.01" value="0.5" data-csp-input="onVolumeChange">
                             </div>
                         </div>
                     </div>
@@ -1275,11 +1284,11 @@
                     <div class="cinema-3d-header">
                         <span class="cinema-3d-title" id="theaterModeTitle">3D 虛擬放映廳</span>
                         <div class="cinema-3d-actions">
-                            <button class="btn-3d" id="btn3dWave" onclick="sendAvatarAction('WAVE')">👋 揮手</button>
-                            <button class="btn-3d" id="btn3dJump" onclick="sendAvatarAction('JUMP')">🎉 跳躍歡呼</button>
-                            <button class="btn-3d" id="btn3dReset" onclick="reset3DCamera()">🎥 重設視角</button>
-                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" onclick="toggleYoutube3DMode()">切回youtube播放</button>
-                            <button class="btn-3d" id="btn3dFullscreen" onclick="toggleTheaterFullscreen()">⛶ 全螢幕</button>
+                            <button class="btn-3d" id="btn3dWave" data-csp-click="sendAvatarAction" data-csp-arg="WAVE">👋 揮手</button>
+                            <button class="btn-3d" id="btn3dJump" data-csp-click="sendAvatarAction" data-csp-arg="JUMP">🎉 跳躍歡呼</button>
+                            <button class="btn-3d" id="btn3dReset" data-csp-click="reset3DCamera">🎥 重設視角</button>
+                            <button class="btn-3d" id="btnYtModeSwitch" style="display:none;" data-csp-click="toggleYoutube3DMode">切回youtube播放</button>
+                            <button class="btn-3d" id="btn3dFullscreen" data-csp-click="toggleTheaterFullscreen">⛶ 全螢幕</button>
                         </div>
                     </div>
                     <div id="cinema3dCanvasBox">
@@ -1306,24 +1315,24 @@
 
                 <div class="send-bar">
                     <input type="text" id="msgInput" placeholder="輸入訊息..."
-                           onkeydown="if(event.key === 'Enter' && !event.isComposing) sendMsg()">
-                    <button onclick="sendMsg()">發送</button>
+                           data-csp-enter="sendMsg">
+                    <button data-csp-click="sendMsg">發送</button>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- 觀影滿意度評價彈窗（直連 Discord） -->
-    <div id="feedbackBackdrop" class="feedback-backdrop" onclick="if(event.target===this) closeFeedbackModal()">
+    <div id="feedbackBackdrop" class="feedback-backdrop" data-csp-backdrop-close="closeFeedbackModal">
         <div class="feedback-modal">
             <h3>⭐ 觀影滿意度評價（同步推播至 Discord）</h3>
             <div style="font-size:13px;color:#cbd5e1;">1. 整體觀影體驗滿意度：</div>
             <div class="star-row" id="feedbackStarRow">
-                <button type="button" class="star-btn" onclick="setFeedbackRating(1)">1★</button>
-                <button type="button" class="star-btn" onclick="setFeedbackRating(2)">2★</button>
-                <button type="button" class="star-btn" onclick="setFeedbackRating(3)">3★</button>
-                <button type="button" class="star-btn" onclick="setFeedbackRating(4)">4★</button>
-                <button type="button" class="star-btn active" onclick="setFeedbackRating(5)">5★</button>
+                <button type="button" class="star-btn" data-csp-click="setFeedbackRating" data-csp-arg="1">1★</button>
+                <button type="button" class="star-btn" data-csp-click="setFeedbackRating" data-csp-arg="2">2★</button>
+                <button type="button" class="star-btn" data-csp-click="setFeedbackRating" data-csp-arg="3">3★</button>
+                <button type="button" class="star-btn" data-csp-click="setFeedbackRating" data-csp-arg="4">4★</button>
+                <button type="button" class="star-btn active" data-csp-click="setFeedbackRating" data-csp-arg="5">5★</button>
             </div>
             <div style="font-size:13px;color:#cbd5e1;">2. 最喜歡或覺得最有感的部分（可複選）：</div>
             <div class="feedback-checks">
@@ -1335,8 +1344,8 @@
             <div style="font-size:13px;color:#cbd5e1;margin-bottom:6px;">3. 許願片名或改進建議：</div>
             <textarea id="feedbackWishInput" placeholder="例如：下次想看《進擊的巨人》或希望新增更多互動動作..."></textarea>
             <div class="feedback-actions">
-                <button type="button" class="btn-ctrl" onclick="closeFeedbackModal()">取消</button>
-                <button type="button" class="btn-feedback" id="submitFeedbackBtn" onclick="submitFeedback()">送出至 Discord</button>
+                <button type="button" class="btn-ctrl" data-csp-click="closeFeedbackModal">取消</button>
+                <button type="button" class="btn-feedback" id="submitFeedbackBtn" data-csp-click="submitFeedback">送出至 Discord</button>
             </div>
         </div>
     </div>
@@ -3335,7 +3344,7 @@
 
                 let html = `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px 8px;border-bottom:1px solid #334155;">
                     <span style="font-size:12px;color:#cbd5e1;">${(q || '').trim() ? '找到' : '有'} ${videos.length} 筆可於 3D 虛擬放映廳播放的內建影片</span>
-                    <button class="btn-ctrl" style="padding:2px 8px;font-size:12px;" onclick="document.getElementById('videoSearchResults').style.display='none'">✕ 關閉</button>
+                    <button class="btn-ctrl" style="padding:2px 8px;font-size:12px;" data-csp-click="hideVideoSearchResults">✕ 關閉</button>
                 </div>`;
 
                 if (videos.length === 0) {
@@ -3500,12 +3509,7 @@
 
             fitDiscordLobbyCard();
             window.addEventListener('resize', fitDiscordLobbyCard);
-            const nameInput = document.getElementById('userName');
-            if (nameInput) {
-                nameInput.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' && !e.isComposing) joinRoom();
-                });
-            }
+
 
             try {
                 const res = await fetch('/api/config/discord');
@@ -3532,6 +3536,75 @@
             } catch (err) {
                 console.error('[Discord Activity] SDK 初始化失敗:', err);
             }
+        })();
+    </script>
+    <script id="csp-safe-event-binder">
+        (function () {
+            document.addEventListener('click', function (e) {
+                var el = e.target.closest('[data-csp-click]');
+                if (!el) return;
+                var action = el.getAttribute('data-csp-click');
+                var arg = el.getAttribute('data-csp-arg');
+
+                switch (action) {
+                    case 'switchAvatarTab': switchAvatarTab(arg, el); break;
+                    case 'selectPresetColor': selectPresetColor(arg, el); break;
+                    case 'cycleHair': cycleHair(Number(arg)); break;
+                    case 'selectHairColor': selectHairColor(arg, el); break;
+                    case 'cyclePants': cyclePants(Number(arg)); break;
+                    case 'selectPantsColor': selectPantsColor(arg, el); break;
+                    case 'setSeatRowFilter': setSeatRowFilter(arg, el); break;
+                    case 'toggleOnlyEmptySeats': toggleOnlyEmptySeats(); break;
+                    case 'joinRoom': joinRoom(); break;
+                    case 'sendDiscordInvite': sendDiscordInvite(); break;
+                    case 'openFeedbackModal': openFeedbackModal(); break;
+                    case 'leaveRoom': leaveRoom(); break;
+                    case 'searchVideos': searchVideos(); break;
+                    case 'togglePlayPause': togglePlayPause(); break;
+                    case 'toggleVolumePopup': toggleVolumePopup(e); break;
+                    case 'sendAvatarAction': sendAvatarAction(arg); break;
+                    case 'reset3DCamera': reset3DCamera(); break;
+                    case 'toggleYoutube3DMode': toggleYoutube3DMode(); break;
+                    case 'toggleTheaterFullscreen': toggleTheaterFullscreen(); break;
+                    case 'sendMsg': sendMsg(); break;
+                    case 'setFeedbackRating': setFeedbackRating(Number(arg)); break;
+                    case 'closeFeedbackModal': closeFeedbackModal(); break;
+                    case 'submitFeedback': submitFeedback(); break;
+                    case 'hideVideoSearchResults': {
+                        var box = document.getElementById('videoSearchResults');
+                        if (box) box.style.display = 'none';
+                        break;
+                    }
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter' || e.isComposing) return;
+                var el = e.target.closest('[data-csp-enter]');
+                if (!el) return;
+                var action = el.getAttribute('data-csp-enter');
+                if (action === 'joinRoom') joinRoom();
+                else if (action === 'searchVideos') searchVideos();
+                else if (action === 'sendMsg') sendMsg();
+            });
+
+            document.addEventListener('input', function (e) {
+                var el = e.target.closest('[data-csp-input="onVolumeChange"]');
+                if (el) onVolumeChange(el.value);
+            });
+
+            window.addEventListener('DOMContentLoaded', function () {
+                var pop = document.getElementById('volumePopover');
+                if (pop) {
+                    pop.addEventListener('click', function (e) { e.stopPropagation(); });
+                }
+                var fb = document.getElementById('feedbackBackdrop');
+                if (fb) {
+                    fb.addEventListener('click', function (e) {
+                        if (e.target === fb) closeFeedbackModal();
+                    });
+                }
+            });
         })();
     </script>
 </body>
