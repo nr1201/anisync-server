@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>電影共賞放映室 - 3D 虛擬劇院</title>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
+    <script src="/vendor/hls.min.js"></script>
+    <script src="/vendor/three.min.js"></script>
+    <script src="/vendor/OrbitControls.js"></script>
+    <script src="/vendor/CSS3DRenderer.js"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
     <style>
         * { box-sizing: border-box; }
@@ -3307,6 +3307,43 @@
                 window.location.reload();
             }
         });
+    </script>
+    <script id="discord-activity-sdk-init">
+        (async function initDiscordActivity() {
+            const params = new URLSearchParams(window.location.search);
+            const isDiscordActivity = params.has('frame_id') && params.has('instance_id');
+            window.isDiscordActivity = isDiscordActivity;
+
+            if (!isDiscordActivity) {
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/config/discord');
+                if (!res.ok) {
+                    console.warn('[Discord Activity] 無法取得 /api/config/discord 設定:', res.status);
+                    return;
+                }
+                const cfg = await res.json();
+                if (!cfg.enabled || !cfg.clientId) {
+                    console.warn('[Discord Activity] DISCORD_CLIENT_ID 尚未設定，略過 SDK 初始化');
+                    return;
+                }
+
+                const { DiscordSDK } = await import('/vendor/discord-sdk.js');
+                const discordSdk = new DiscordSDK(cfg.clientId);
+                window.discordSdk = discordSdk;
+
+                await discordSdk.ready();
+                console.log('[Discord Activity] DiscordSDK ready!', {
+                    guildId: discordSdk.guildId,
+                    channelId: discordSdk.channelId,
+                    platform: discordSdk.platform
+                });
+            } catch (err) {
+                console.error('[Discord Activity] SDK 初始化失敗:', err);
+            }
+        })();
     </script>
 </body>
 </html>
