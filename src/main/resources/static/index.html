@@ -1964,7 +1964,9 @@
                     if (modeTitle) modeTitle.innerText = 'YouTube 模式';
                 }
 
-                if (ytApiLoaded || (window.YT && window.YT.Player)) {
+                if (window.isDiscordActivity) {
+                    appendLog('系統', '⚠️ 房內影片為 YouTube 連結，Discord 內嵌活動受平台 CSP 限制無法播放 YT，請改選內建片單或用網頁版觀看。', 'SYSTEM');
+                } else if (ytApiLoaded || (window.YT && window.YT.Player)) {
                     ytApiLoaded = true;
                     mountYoutubePlayer(ytId, 0);
                 } else {
@@ -2004,6 +2006,9 @@
                 if (typeof resize3DCinema === 'function') resize3DCinema();
                 setTheaterHouseLights(true);
 
+                const effectiveVideoUrl = (window.isDiscordActivity && /^https?:\/\//i.test(currentVideoUrl))
+                    ? `/api/videos/proxy?url=${encodeURIComponent(currentVideoUrl)}`
+                    : currentVideoUrl;
                 const isHls = currentVideoUrl.toLowerCase().includes('.m3u8');
                 if (isHls && Hls.isSupported()) {
                     hlsInstance = new Hls({ debug: false, enableWorker: true });
@@ -2012,10 +2017,10 @@
                             appendLog('系統', '⚠️ 此影片串流無法載入（可能受跨域或網路限制），請改選其他片單或貼上 YouTube 連結。', 'SYSTEM');
                         }
                     });
-                    hlsInstance.loadSource(currentVideoUrl);
+                    hlsInstance.loadSource(effectiveVideoUrl);
                     hlsInstance.attachMedia(video);
                 } else {
-                    video.src = currentVideoUrl;
+                    video.src = effectiveVideoUrl;
                     video.load();
                 }
             }
@@ -3309,7 +3314,10 @@
         // ====== 片單搜尋 / 自訂連結換片 ======
         async function fetchYoutubeTitle(url) {
             try {
-                const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+                const endpoint = window.isDiscordActivity
+                    ? `/api/videos/youtube-title?url=${encodeURIComponent(url)}`
+                    : `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
+                const res = await fetch(endpoint);
                 if (res.ok) {
                     const info = await res.json();
                     if (info && info.title) return info.title;
@@ -3323,12 +3331,34 @@
             const isUrl = Boolean(extractYoutubeId(q) || q.startsWith('/videos/') || q.startsWith('http://') || q.startsWith('https://'));
 
             if (isUrl) {
-                document.getElementById('videoSearchResults').style.display = 'none';
+                const panel = document.getElementById('videoSearchResults');
                 if (extractYoutubeId(q)) {
+                    if (window.isDiscordActivity) {
+                        panel.style.display = 'block';
+                        panel.innerHTML = `<div style="padding:10px 12px;color:#fbbf24;font-size:13px;line-height:1.5;">
+                            ⚠️ Discord 內嵌活動受平台安全原則限制，無法直接播放 YouTube 外部播放器。<br>
+                            請點「🔎 搜尋片單」使用內建/開源 3D 影廳影片，或改用瀏覽器網頁版觀看 YouTube！
+                            <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+                                <button type="button" class="btn-ctrl" data-csp-click="openExternalWeb">🌐 用瀏覽器開啟網頁版</button>
+                                <button type="button" class="btn-ctrl" data-csp-click="hideVideoSearchResults">✕ 關閉</button>
+                            </div>
+                        </div>`;
+                        return;
+                    }
+                    panel.style.display = 'none';
                     const ytTitle = await fetchYoutubeTitle(q);
                     sendVideoChange(q, ytTitle);
                 } else {
-                    alert('請貼上 YouTube 連結，或使用內建的三部影片！');
+                    if (window.isDiscordActivity) {
+                        panel.style.display = 'block';
+                        panel.innerHTML = `<div style="padding:10px 12px;color:#fbbf24;font-size:13px;">
+                            ⚠️ 請點「🔎 搜尋片單」選擇支援 3D 影廳的內建／開源影片！
+                            <button type="button" class="btn-ctrl" style="margin-left:8px;padding:2px 8px;font-size:12px;" data-csp-click="hideVideoSearchResults">✕ 關閉</button>
+                        </div>`;
+                    } else {
+                        panel.style.display = 'none';
+                        alert('請貼上 YouTube 連結，或使用內建的三部影片！');
+                    }
                 }
                 return;
             }
@@ -3367,6 +3397,16 @@
                 panel.querySelectorAll('button[data-idx]').forEach(btn => {
                     btn.onclick = () => {
                         const item = videos[parseInt(btn.dataset.idx, 10)];
+                        if (window.isDiscordActivity && extractYoutubeId(item.url)) {
+                            panel.innerHTML = `<div style="padding:10px 12px;color:#fbbf24;font-size:13px;line-height:1.5;">
+                                ⚠️ Discord 內嵌活動無法直接播放 YouTube，請選擇其他 HLS/MP4 影片，或開啟網頁版觀看！
+                                <div style="margin-top:8px;display:flex;gap:8px;">
+                                    <button type="button" class="btn-ctrl" data-csp-click="openExternalWeb">🌐 用瀏覽器開啟網頁版</button>
+                                    <button type="button" class="btn-ctrl" data-csp-click="hideVideoSearchResults">✕ 關閉</button>
+                                </div>
+                            </div>`;
+                            return;
+                        }
                         sendVideoChange(item.url, item.title);
                         panel.style.display = 'none';
                     };
@@ -3570,6 +3610,15 @@
                     case 'setFeedbackRating': setFeedbackRating(Number(arg)); break;
                     case 'closeFeedbackModal': closeFeedbackModal(); break;
                     case 'submitFeedback': submitFeedback(); break;
+                    case 'openExternalWeb': {
+                        var webUrl = 'https://anisync-server-ls1e.onrender.com';
+                        if (window.discordSdk && window.discordSdk.commands && window.discordSdk.commands.openExternalLink) {
+                            window.discordSdk.commands.openExternalLink({ url: webUrl }).catch(function () {});
+                        } else {
+                            window.open(webUrl, '_blank');
+                        }
+                        break;
+                    }
                     case 'hideVideoSearchResults': {
                         var box = document.getElementById('videoSearchResults');
                         if (box) box.style.display = 'none';

@@ -5,11 +5,18 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -20,6 +27,8 @@ import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api/videos")
@@ -29,9 +38,11 @@ public class VideoSearchController {
     private String youtubeApiKey;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
+            .connectTimeout(Duration.ofSeconds(8))
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
+
+    private static final Pattern M3U8_URI_ATTR = Pattern.compile("URI=\"([^\"]+)\"");
 
     // 以下皆為確定支援 CORS 投影進 Three.js 3D 虛擬放映廳的串流連結
     private static final List<Map<String, String>> CURATED_VIDEOS = List.of(
@@ -54,6 +65,151 @@ public class VideoSearchController {
                     "type", "hls"
             )
     );
+
+    @GetMapping("/youtube-title")
+    public ResponseEntity<Map<String, String>> getYoutubeTitle(@RequestParam String url) {
+        String fallback = "YouTube 同步影片";
+        try {
+            URI parsed = URI.create(url.trim());
+            String host = parsed.getHost() == null ? "" : parsed.getHost().toLowerCase();
+            if (!host.contains("youtube.com") && !host.contains("youtu.be")) {
+                return ResponseEntity.ok(Map.of("title", fallback));
+            }
+            String oembedUrl = "https://www.youtube.com/oembed?url="
+                    + URLEncoder.encode(url.trim(), StandardCharsets.UTF_8) + "&format=json";
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(oembedUrl))
+                    .timeout(Duration.ofSeconds(5))
+                    .GET()
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() == 200) {
+                JsonObject obj = JsonParser.parseString(resp.body()).getAsJsonObject();
+                if (obj.has("title") && !obj.get("title").isJsonNull()) {
+                    return ResponseEntity.ok(Map.of("title", obj.get("title").getAsString()));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return ResponseEntity.ok(Map.of("title", fallback));
+    }
+
+    @GetMapping("/proxy")
+    public ResponseEntity<StreamingResponseBody> proxyStream(
+            @RequestParam String url,
+            @RequestHeader(value = "Range", required = false) String rangeHeader) {
+        URI targetUri;
+        try {
+            targetUri = URI.create(url.trim());
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        if (!isAllowedProxyHost(targetUri)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        try {
+            HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
+                    .uri(targetUri)
+                    .timeout(Duration.ofSeconds(20))
+                    .header("User-Agent", "AniSync-Proxy/1.0")
+                    .GET();
+            if (rangeHeader != null && !rangeHeader.isBlank()) {
+                reqBuilder.header("Range", rangeHeader);
+            }
+
+            HttpResponse<InputStream> resp = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofInputStream());
+            int status = resp.statusCode();
+            if (status >= 400) {
+                try (InputStream errIn = resp.body()) {
+                    // close upstream stream
+                }
+                return ResponseEntity.status(status).build();
+            }
+
+            String contentType = resp.headers().firstValue("content-type").orElse("application/octet-stream");
+            boolean isM3u8 = targetUri.toString().toLowerCase().contains(".m3u8")
+                    || contentType.toLowerCase().contains("mpegurl");
+
+            if (isM3u8) {
+                byte[] rawBytes;
+                try (InputStream in = resp.body()) {
+                    rawBytes = in.readAllBytes();
+                }
+                String playlist = new String(rawBytes, StandardCharsets.UTF_8);
+                String rewritten = rewriteM3u8(playlist, resp.uri());
+                byte[] outBytes = rewritten.getBytes(StandardCharsets.UTF_8);
+
+                StreamingResponseBody body = out -> out.write(outBytes);
+                return ResponseEntity.ok()
+                        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                        .contentType(MediaType.parseMediaType("application/vnd.apple.mpegurl;charset=UTF-8"))
+                        .body(body);
+            }
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set(HttpHeaders.CONTENT_TYPE, contentType);
+            resp.headers().firstValue("content-length").ifPresent(v -> headers.set(HttpHeaders.CONTENT_LENGTH, v));
+            resp.headers().firstValue("content-range").ifPresent(v -> headers.set(HttpHeaders.CONTENT_RANGE, v));
+            resp.headers().firstValue("accept-ranges").ifPresent(v -> headers.set(HttpHeaders.ACCEPT_RANGES, v));
+
+            InputStream upstream = resp.body();
+            StreamingResponseBody body = out -> {
+                try (InputStream in = upstream) {
+                    byte[] buf = new byte[8192];
+                    int len;
+                    while ((len = in.read(buf)) != -1) {
+                        out.write(buf, 0, len);
+                    }
+                }
+            };
+
+            return ResponseEntity.status(status).headers(headers).body(body);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
+        }
+    }
+
+    private boolean isAllowedProxyHost(URI uri) {
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        if (!"https".equals(scheme) && !"http".equals(scheme)) return false;
+        String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        return host.equals("test-streams.mux.dev")
+                || host.endsWith(".mux.dev")
+                || host.equals("demo.unified-streaming.com")
+                || host.endsWith(".unified-streaming.com")
+                || host.equals("archive.org")
+                || host.endsWith(".archive.org");
+    }
+
+    private String rewriteM3u8(String playlist, URI baseUri) {
+        String[] lines = playlist.split("\\r?\\n");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) {
+                sb.append(line);
+            } else if (trimmed.startsWith("#")) {
+                Matcher m = M3U8_URI_ATTR.matcher(line);
+                StringBuffer replaced = new StringBuffer();
+                while (m.find()) {
+                    String resolved = baseUri.resolve(m.group(1)).toString();
+                    String proxied = "/api/videos/proxy?url=" + URLEncoder.encode(resolved, StandardCharsets.UTF_8);
+                    m.appendReplacement(replaced, Matcher.quoteReplacement("URI=\"" + proxied + "\""));
+                }
+                m.appendTail(replaced);
+                sb.append(replaced);
+            } else {
+                String resolved = baseUri.resolve(trimmed).toString();
+                String proxied = "/api/videos/proxy?url=" + URLEncoder.encode(resolved, StandardCharsets.UTF_8);
+                sb.append(proxied);
+            }
+            if (i < lines.length - 1) sb.append('\n');
+        }
+        return sb.toString();
+    }
 
     @GetMapping("/search")
     public Map<String, Object> searchVideos(@RequestParam(defaultValue = "") String q) {
