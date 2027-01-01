@@ -153,12 +153,14 @@ public class RoomManager {
         if (sessions != null) {
             TextMessage msg = new TextMessage(payload);
             for (WebSocketSession s : sessions) {
-                if (s.isOpen()) {
-                    try {
-                        s.sendMessage(msg);
-                    } catch (IOException e) {
-                        e.printStackTrace();
+                try {
+                    synchronized (s) {
+                        if (s.isOpen()) {
+                            s.sendMessage(msg);
+                        }
                     }
+                } catch (Exception e) {
+                    System.err.println("[RoomManager] 廣播單一連線失敗: " + e.getMessage());
                 }
             }
         }

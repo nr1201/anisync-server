@@ -2191,13 +2191,8 @@
         }
 
         function sendVideoSync(syncAction, time) {
-            if (isRemoteSync || !ws || ws.readyState !== WebSocket.OPEN) return;
-            ws.send(JSON.stringify({
-                action: "VIDEO_SYNC",
-                roomId: currentRoomId,
-                syncAction: syncAction,
-                time: time
-            }));
+            // 各自獨立觀影模式：不送出播放/進度同步指令
+            return;
         }
 
         // ====== Three.js 3D 電影院場景 ======
@@ -2868,7 +2863,7 @@
 
         function animate3D() {
             requestAnimationFrame(animate3D);
-            const dt = clock.getDelta();
+            const dt = Math.min(clock.getDelta(), 0.05);
             const t = clock.elapsedTime;
 
             const targetLightLevel = theaterLightsOn ? 1.0 : 0.0;
@@ -2916,7 +2911,7 @@
                     const dist = dir.length();
                     if (dist > 0.09) {
                         dir.normalize();
-                        av.group.position.addScaledVector(dir, dt * 3.6);
+                        av.group.position.addScaledVector(dir, Math.min(dist, dt * 3.6));
                         if (Math.hypot(wp.x - av.group.position.x, wp.z - av.group.position.z) > 0.02) {
                             av.group.lookAt(wp.x, av.group.position.y, wp.z);
                         }
@@ -2945,7 +2940,7 @@
                     const dist = dir.length();
                     if (dist > 0.10) {
                         dir.normalize();
-                        av.group.position.addScaledVector(dir, dt * 4.6);
+                        av.group.position.addScaledVector(dir, Math.min(dist, dt * 4.6));
                         if (Math.hypot(wp.x - av.group.position.x, wp.z - av.group.position.z) > 0.02) {
                             av.group.lookAt(wp.x, av.group.position.y, wp.z);
                         }
@@ -3125,28 +3120,9 @@
                         av.action = data.avatarAction;
                         av.actionTimer = 2.5;
                     }
-                } else if (data.type === 'VIDEO_SYNC') {
-                    if (data.senderId === mySessionId) return;
-                    isRemoteSync = true;
-                    if (isYoutubeMode && ytPlayer && typeof ytPlayer.seekTo === 'function') {
-                        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
-                        if (Math.abs(cur - data.time) > 1.5 || data.syncAction === 'SEEK') {
-                            ytPlayer.seekTo(data.time, true);
-                        }
-                        if (data.syncAction === 'PLAY') ytPlayer.playVideo();
-                        else if (data.syncAction === 'PAUSE') ytPlayer.pauseVideo();
-                        setTimeout(() => { isRemoteSync = false; }, 600);
-                    } else {
-                        const video = document.getElementById('videoPlayer');
-                        if (Math.abs(video.currentTime - data.time) > 1.0 || data.syncAction === 'SEEK') {
-                            video.currentTime = data.time;
-                        }
-                        if (data.syncAction === 'PLAY') video.play().catch(() => {});
-                        else if (data.syncAction === 'PAUSE') video.pause();
-                        setTimeout(() => { isRemoteSync = false; }, 350);
-                    }
-                } else if (data.type === 'VIDEO_CHANGE') {
-                    loadVideoSource(data.videoUrl, data.videoTitle);
+                } else if (data.type === 'VIDEO_SYNC' || data.type === 'VIDEO_CHANGE') {
+                    // 各自獨立觀影模式：忽略他人進度與換片廣播
+                    return;
                 }
             };
 
@@ -3473,18 +3449,9 @@
         }
 
         function sendVideoChange(videoUrl, videoTitle) {
-            if (!ws || ws.readyState !== WebSocket.OPEN) {
-                alert('尚未連線至放映室！');
-                return;
-            }
             const qInput = document.getElementById('videoQueryInput');
             if (qInput) qInput.value = '';
-            ws.send(JSON.stringify({
-                action: 'VIDEO_CHANGE',
-                roomId: currentRoomId,
-                videoUrl: videoUrl,
-                videoTitle: videoTitle
-            }));
+            loadVideoSource(videoUrl, videoTitle);
         }
 
         // ====== Discord 揪團與內建評價 ======

@@ -117,11 +117,14 @@ public class DiscordBotService extends ListenerAdapter {
                 int count = roomManager.getOnlineCount(rid);
                 List<String> users = roomManager.getUserList(rid);
                 RoomManager.RoomVideoState video = roomManager.getRoomVideo(rid);
-                String userText = users.isEmpty() ? "無" : String.join("、", users);
+                String userText = (users == null || users.isEmpty()) ? "無" : String.join("、", users);
+                String safeTitle = (video.getTitle() == null || video.getTitle().isBlank()) ? "預設影片" : video.getTitle();
+                String fieldVal = "🎞️ 片單：" + safeTitle + "\n👥 在線同好：" + userText;
+                if (fieldVal.length() > 1020) fieldVal = fieldVal.substring(0, 1017) + "...";
 
                 eb.addField(
                         "📍 放映室 " + rid + "（" + count + " / " + CinemaAvatarService.MAX_SEATS + " 人）",
-                        "🎞️ 片單：" + video.getTitle() + "\n👥 在線同好：" + userText,
+                        fieldVal,
                         false
                 );
             }
@@ -143,9 +146,14 @@ public class DiscordBotService extends ListenerAdapter {
         if (count == 0) {
             eb.setDescription("目前 **放映室 " + roomId + "** 無人在線（0 / " + CinemaAvatarService.MAX_SEATS + " 人），可直接進房開播！\n🔗 [立即前往](" + SITE_URL + ")");
         } else {
+            String safeTitle = (video.getTitle() == null || video.getTitle().isBlank()) ? "預設影片" : video.getTitle();
+            if (safeTitle.length() > 1020) safeTitle = safeTitle.substring(0, 1017) + "...";
+            String safeUsers = (users == null || users.isEmpty()) ? "無" : String.join("、", users);
+            if (safeUsers.length() > 1020) safeUsers = safeUsers.substring(0, 1017) + "...";
+
             eb.addField("👥 在線人數", count + " / " + CinemaAvatarService.MAX_SEATS + " 人", true);
-            eb.addField("🎞️ 當前片單", video.getTitle(), true);
-            eb.addField("🙋 同好名單", String.join("、", users), false);
+            eb.addField("🎞️ 當前片單", safeTitle, true);
+            eb.addField("🙋 同好名單", safeUsers, false);
             eb.addField("🔗 進房連結", "[點我加入放映室](" + SITE_URL + ")", false);
         }
 

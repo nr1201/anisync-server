@@ -353,6 +353,17 @@ public class VideoSearchController {
             String encodedFile = URLEncoder.encode(mp4File, StandardCharsets.UTF_8).replace("+", "%20");
             String directUrl = "https://archive.org/download/" + identifier + "/" + encodedFile;
 
+            HttpRequest probeReq = HttpRequest.newBuilder()
+                    .uri(URI.create(directUrl))
+                    .timeout(Duration.ofSeconds(3))
+                    .header("Range", "bytes=0-0")
+                    .GET()
+                    .build();
+            HttpResponse<Void> probeResp = httpClient.send(probeReq, HttpResponse.BodyHandlers.discarding());
+            if (probeResp.statusCode() != 200 && probeResp.statusCode() != 206) {
+                return null;
+            }
+
             return Map.of(
                     "title", title,
                     "url", directUrl,
